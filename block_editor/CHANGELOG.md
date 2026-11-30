@@ -1,5 +1,11 @@
 # @stonecrop/block-editor
 
+## 0.64.4
+
+### Patch Changes
+
+- @stonecrop/utilities@0.64.4
+
 ## 0.64.3
 
 ### Patch Changes

@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/schema
 
+## 0.64.4
+
 ## 0.64.3
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.64.4
+
+### Patch Changes
+
+- 47d6267: A table with a `pageSize` shows Next on its first page whenever there are later pages, including a server-paged table back on its first page.
+- @stonecrop/schema@0.64.4
+  - @stonecrop/themes@0.64.4
+  - @stonecrop/utilities@0.64.4
+
 ## 0.64.3
 
 ### Patch Changes
