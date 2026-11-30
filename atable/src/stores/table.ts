@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { componentCategory } from '@stonecrop/schema'
 import type { BadgeDescriptor } from '@stonecrop/schema'
-import { compareSemver, fromISODate } from '@stonecrop/utilities'
+import { compareSemver, formatTimeOfDay, fromISODate, parseTimeOfDay } from '@stonecrop/utilities'
 import { Temporal } from 'temporal-polyfill'
 import { type CSSProperties, computed, ref } from 'vue'
 
@@ -92,6 +92,18 @@ function dayOfCell(cellValue: unknown, column: TableColumn): string | undefined 
 	return Temporal.Instant.fromEpochMilliseconds(epochMilliseconds).toZonedDateTimeISO(zone).toPlainDate().toString()
 }
 
+/**
+ * Whether a time cell matches a text filter. The cell is searched as it shows (`2:05 PM`, so `PM` finds the
+ * afternoon), and a filter that reads as a time also finds the same time however it is written (`14:05`).
+ */
+function timeCellMatches(cellValue: unknown, filterText: string): boolean {
+	const time = typeof cellValue === 'string' ? parseTimeOfDay(cellValue) : undefined
+	if (!time) return false
+	if (formatTimeOfDay(time).toLowerCase().includes(filterText.trim().toLowerCase())) return true
+	const wanted = parseTimeOfDay(filterText)
+	return wanted !== undefined && Temporal.PlainTime.compare(time, wanted) === 0
+}
+
 function applyFilter(cellValue: any, filter: FilterState, column: TableColumn): boolean {
 	const filterType = resolveFilterType(column)
 	const value = filter.value
@@ -100,6 +112,11 @@ function applyFilter(cellValue: any, filter: FilterState, column: TableColumn): 
 
 	switch (filterType) {
 		case 'text': {
+			// A time column with its own `format` shows its own text, so it keeps the plain text filter, as its cell
+			// keeps its own editing.
+			if (!column.linkDoctype && !column.format && componentCategory(column.component) === 'time') {
+				return timeCellMatches(cellValue, String(value))
+			}
 			const searchableText = column.linkDoctype
 				? linkSearchableText(cellValue)
 				: componentCategory(column.component) === 'richtext'
@@ -556,6 +573,11 @@ export const createTableStore = (initData: {
 					return value != null ? (fromISODate(String(value))?.toLocaleString() ?? 'Invalid Date') : value
 				}
 				if (category === 'datetime') return value != null ? new Date(String(value)).toLocaleString() : value
+				if (category === 'time') {
+					if (value == null || value === '') return value
+					const time = parseTimeOfDay(String(value))
+					return time ? formatTimeOfDay(time) : 'Invalid Time'
+				}
 				if (category === 'quantity') return formatQuantity(value)
 				if (category === 'currency') return formatCurrency(value)
 				if (category === 'richtext') return formatRichText(value)

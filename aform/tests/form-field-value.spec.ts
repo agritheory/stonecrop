@@ -175,3 +175,54 @@ describe('ABadge as a form field', { tags: ['component'] }, () => {
 		expect(wrapper.find('label').text()).toBe('Status')
 	})
 })
+// A box that holds no time writes nothing: it never becomes the box's highest value (12:30 AM, :59).
+it.each([
+	[0, 'after lunch'],
+	[1, '3x'],
+	[1, '75'],
+	[2, 'ab'],
+	[0, '24'],
+])('writes nothing when box %i holds %j, and shows the time the record holds', async (box, typed) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: '09:30:00' } }, global })
+	const input = wrapper.findAll('input[type="text"]')[box]
+	await input.setValue(typed)
+	await input.trigger('blur')
+	expect(wrapper.emitted('update:data')).toBeUndefined()
+	expect(timeInputs(wrapper)).toEqual(['09', '30', '00'])
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe('AM')
+})
+
+it('writes nothing for an unreadable box in an empty field, and keeps it empty', async () => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: null } }, global })
+	const hours = wrapper.findAll('input[type="text"]')[0]
+	await hours.setValue('after lunch')
+	await hours.trigger('blur')
+	expect(wrapper.emitted('update:data')).toBeUndefined()
+	expect(timeInputs(wrapper)).toEqual(['', '', ''])
+})
+
+// On a 12-hour clock, 13–23 is read as a 24-hour clock writes it: 13 is 1 PM.
+it.each([
+	['13', '13:30:00', '01', 'PM'],
+	['23', '23:30:00', '11', 'PM'],
+	['0', '00:30:00', '12', 'AM'],
+])('reads hours %j as %s', async (typed, stored, shownHours, meridiem) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: '09:30:00' } }, global })
+	const hours = wrapper.findAll('input[type="text"]')[0]
+	await hours.setValue(typed)
+	await hours.trigger('blur')
+	expect(wrapper.props('data')).toEqual({ start_time: stored })
+	expect(timeInputs(wrapper)).toEqual([shownHours, '30', '00'])
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})
+
+// A table's time cell shows `2:15 PM`; opened in the line's form, it is the same afternoon.
+it.each([
+	['2:15 PM', ['02', '15', '00'], 'PM'],
+	['14:30:00+05:30', ['02', '30', '00'], 'PM'],
+	['09:30:00.000000', ['09', '30', '00'], 'AM'],
+])('shows %j as the time a table cell shows', (value, boxes, meridiem) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: value } }, global })
+	expect(timeInputs(wrapper)).toEqual(boxes)
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})

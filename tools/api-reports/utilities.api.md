@@ -68,6 +68,9 @@ export function formatQuantityCell(value: unknown): string;
 export function formatRichTextCell(value: unknown): string;
 
 // @public
+export function formatTimeOfDay(time: Temporal.PlainTime, locales?: Intl.LocalesArgument): string;
+
+// @public
 export function fromISODate(day: string): Temporal.PlainDate | undefined;
 
 // @public
@@ -105,6 +108,9 @@ export type NumberSeparators = {
 
 // @public
 export function parseCurrencyAmountInput(text: string, locale?: string): number | null;
+
+// @public
+export function parseTimeOfDay(time: string): Temporal.PlainTime | undefined;
 
 // @public
 export type RichTextBlockParts = {

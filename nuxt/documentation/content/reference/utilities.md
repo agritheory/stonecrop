@@ -214,6 +214,23 @@ export declare function formatRichTextCell(value: unknown): string;
 |-----------|------|-------------|
 | value | `unknown` |  |
 
+### formatTimeOfDay
+
+A time of day as the user's locale writes one: `9:30 PM` in `en-US`, `21:30` in `en-GB`. The seconds show only when the time has some.
+
+**Signature:**
+
+```typescript
+export declare function formatTimeOfDay(time: Temporal.PlainTime, locales?: Intl.LocalesArgument): string;
+```
+
+**Parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| time | `Temporal.PlainTime` | The time of day |
+| locales | `Intl.LocalesArgument` | The locale to write it in; the user's own by default |
+
 ### fromISODate
 
 Reads a `YYYY-MM-DD` day. Anything that is not a real day written exactly that way reads as no day.
@@ -331,6 +348,22 @@ export declare function parseCurrencyAmountInput(text: string, locale?: string):
 |-----------|------|-------------|
 | text | `string` |  |
 | locale | `string` | The browser's own when omitted |
+
+### parseTimeOfDay
+
+Reads a time of day, as stored or as typed: `09:30`, `9:30:15`, Postgres' `09:30:00.000000`, a `timetz` column's `09:30:00+05:30` (the time as written, its offset set aside), and a 12-hour `9:30 PM` or `9pm`. Anything else, a date-time included, reads as no time.
+
+**Signature:**
+
+```typescript
+export declare function parseTimeOfDay(time: string): Temporal.PlainTime | undefined;
+```
+
+**Parameters:**
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| time | `string` | The time of day |
 
 ### richTextBlockParts
 

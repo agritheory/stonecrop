@@ -251,6 +251,50 @@ describe('table store', { tags: ['component'] }, () => {
 				expect(store.getFormattedValue(0, 0, null)).toBeNull()
 			})
 
+			// A `time` column, as Postgres writes it, shows as a time of day rather than its stored text (#568).
+			it('formats a time of day as the locale writes a time', () => {
+				store.columns[0] = { name: 'id', component: 'ADateTimeInput' }
+				const expected = new Date(2024, 5, 15, 9, 30).toLocaleTimeString(undefined, {
+					hour: 'numeric',
+					minute: '2-digit',
+				})
+				expect(store.getFormattedValue(0, 0, '09:30:00.000000')).toBe(expected)
+				expect(store.getFormattedValue(0, 0, '09:30')).toBe(expected)
+			})
+
+			it('shows the seconds of a time of day that has some', () => {
+				store.columns[0] = { name: 'id', component: 'ADateTimeInput' }
+				expect(store.getFormattedValue(0, 0, '14:05:09')).toBe(
+					new Date(2024, 5, 15, 14, 5, 9).toLocaleTimeString(undefined, {
+						hour: 'numeric',
+						minute: '2-digit',
+						second: '2-digit',
+					})
+				)
+			})
+
+			it('shows a time value that is not a time of day as an invalid time', () => {
+				store.columns[0] = { name: 'id', component: 'ADateTimeInput' }
+				expect(store.getFormattedValue(0, 0, 'after lunch')).toBe('Invalid Time')
+				expect(store.getFormattedValue(0, 0, '2024-06-15T09:30:00Z')).toBe('Invalid Time')
+			})
+
+			it('returns null for a time of day when value is null', () => {
+				store.columns[0] = { name: 'id', component: 'ADateTimeInput' }
+				expect(store.getFormattedValue(0, 0, null)).toBeNull()
+			})
+
+			// PostGraphile gives a `timetz` column the same `Time` scalar, its value carrying an offset.
+			it('shows a timetz value as the time it writes', () => {
+				store.columns[0] = { name: 'id', component: 'ADateTimeInput' }
+				const expected = new Date(2024, 5, 15, 14, 30).toLocaleTimeString(undefined, {
+					hour: 'numeric',
+					minute: '2-digit',
+				})
+				expect(store.getFormattedValue(0, 0, '14:30:00+05:30')).toBe(expected)
+				expect(store.getFormattedValue(0, 0, '14:30:00-08')).toBe(expected)
+			})
+
 			it('formats a Quantity composite value as "<qty> <uom>"', () => {
 				store.columns[0] = { name: 'id', component: 'AQuantityInput' }
 				expect(store.getFormattedValue(0, 0, { qty: 2, uom: 'Box' })).toBe('2 Box')
@@ -1435,6 +1479,67 @@ describe('table store', { tags: ['component'] }, () => {
 			// After expanding parent, child becomes visible
 			treeStore.toggleRowExpand(0)
 			expect(treeStore.isRowVisible(1)).toBe(true)
+		})
+	})
+
+	// A time column shows `2:05 PM`, not the `14:05:00` it stores, and is filtered by what it shows (#568).
+	describe('time column filtering', () => {
+		const shown = (hour: number, minute: number) =>
+			new Date(2024, 5, 15, hour, minute).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+
+		let timeStore: ReturnType<typeof createTableStore>
+		beforeEach(() => {
+			timeStore = createTableStore({
+				columns: [
+					{ name: 'item', label: 'Item' },
+					{ name: 'at', label: 'At', component: 'ADateTimeInput' },
+				],
+				rows: [
+					{ item: 'Morning', at: '09:30:00' },
+					{ item: 'Afternoon', at: '14:05:00.000000' },
+					{ item: 'Zoned', at: '14:05:00+05:30' },
+					{ item: 'Empty', at: null },
+				],
+			})
+		})
+
+		it('finds a time by the text its cell shows', () => {
+			timeStore.setFilter(1, { value: shown(14, 5) })
+			expect(timeStore.filteredRows.map(r => r.item)).toEqual(['Afternoon', 'Zoned'])
+		})
+
+		it('finds a time however the filter writes it', () => {
+			timeStore.setFilter(1, { value: '14:05' })
+			expect(timeStore.filteredRows.map(r => r.item)).toEqual(['Afternoon', 'Zoned'])
+			timeStore.setFilter(1, { value: '9:30 am' })
+			expect(timeStore.filteredRows.map(r => r.item)).toEqual(['Morning'])
+		})
+
+		it('does not search the stored text', () => {
+			timeStore.setFilter(1, { value: '.000000' })
+			expect(timeStore.filteredRows).toEqual([])
+		})
+
+		// A column with its own `format` shows its own text, so it keeps the plain text filter, as its cell keeps
+		// its own editing.
+		it('leaves a time column with its own format to the plain text filter', () => {
+			const formatted = createTableStore({
+				columns: [
+					{ name: 'item', label: 'Item' },
+					{
+						name: 'at',
+						label: 'At',
+						component: 'ADateTimeInput',
+						format: (value: unknown) => (typeof value === 'string' ? value.slice(0, 5) : ''),
+					},
+				],
+				rows: [
+					{ item: 'Morning', at: '09:30:00' },
+					{ item: 'Afternoon', at: '14:05:00' },
+				],
+			})
+			formatted.setFilter(1, { value: '14' })
+			expect(formatted.filteredRows.map(r => r.item)).toEqual(['Afternoon'])
 		})
 	})
 

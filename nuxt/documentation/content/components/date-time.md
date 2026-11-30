@@ -71,7 +71,7 @@ const handleTime = (data: TimePayload) => {
 
 ## Usage in a schema
 
-`ADateTime`, not `ADateTimeInput`, is the schema-resolvable component: `@stonecrop/schema` maps a GraphQL `DateTime` scalar to `component: 'ADateTime'`, and an AForm schema field can name it directly:
+Both are schema-resolvable: `@stonecrop/schema` maps a GraphQL `DateTime` scalar to `component: 'ADateTime'`, and a `Time` scalar (a time of day, with no date) to `component: 'ADateTimeInput'` (see [As a form field](#as-a-form-field)). An AForm schema field can name either directly:
 
 ```ts
 const schema = [
@@ -107,7 +107,7 @@ A schema field can name `ADateTimeInput` as its component. AForm binds it to the
 const schema = [{ fieldname: 'start_time', label: 'Start Time', component: 'ADateTimeInput' }]
 ```
 
-It reads `HH:MM`, `HH:MM:SS` or Postgres' `HH:MM:SS.ffffff`, and writes `HH:MM:SS`, or `HH:MM` with `useSeconds` off. It writes only when someone changes the time: mounting it, or leaving a box unchanged, leaves the record alone. A record with no time shows empty boxes, and nothing is written until someone types; a box left empty beside one typed in counts from the start of its unit, so `9` in the hours writes `09:00:00`. Emptying any box of a time the record holds empties the field, which then holds `null`. In `read` mode the boxes are disabled, and in `display` mode the time shows as text.
+It reads the time as a table's time column does, with `parseTimeOfDay` from `@stonecrop/utilities`: `HH:MM`, `HH:MM:SS`, Postgres' `HH:MM:SS.ffffff`, and a 12-hour `2:15 PM`. It writes `HH:MM:SS`, or `HH:MM` with `useSeconds` off. It writes only when someone changes the time: mounting it, or leaving a box unchanged, leaves the record alone. A record with no time shows empty boxes, and nothing is written until someone types; a box left empty beside one typed in counts from the start of its unit, so `9` in the hours writes `09:00:00`. Emptying any box of a time the record holds empties the field, which then holds `null`. A box typed with no time in it (a letter, `after lunch`, 75 minutes) writes nothing, and the boxes go back to the time the record holds. On a 12-hour clock the hours box also takes 13–23 as the afternoon and 0 as midnight, so `13` writes `13:00:00` and shows as 1 PM. In `read` mode the boxes are disabled, and in `display` mode the time shows as text.
 
 A widget counts as bound when its caller listens for `update:modelValue`, as `v-model` and AForm do. Without a listener it starts at its `default*` time, as inside `ADateSelection`.
 

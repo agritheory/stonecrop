@@ -57,6 +57,7 @@
 </template>
 
 <script setup lang="ts">
+import { parseTimeOfDay } from '@stonecrop/utilities'
 import { computed, ref, reactive, useTemplateRef, watch, onMounted } from 'vue'
 
 const {
@@ -91,8 +92,9 @@ const {
 // at its `default*` time as it always has. Read from the declared listener, never from a value arriving.
 const bound = computed(() => Boolean(updateListener))
 
-// The time a form field holds, as a time of day: `HH:MM:SS`, or `HH:MM` without seconds. `HH:MM`,
-// `HH:MM:SS` and Postgres' `HH:MM:SS.ffffff` are all read. Written only on a user's edit that changes
+// The time a form field holds, as a time of day: `HH:MM:SS`, or `HH:MM` without seconds. It is read as a table's
+// time cell reads it (`parseTimeOfDay`): Postgres' `HH:MM:SS.ffffff`, a `timetz` value with its offset, and a
+// 12-hour `2:15 PM` all show as the time they write. Written only on a user's edit that changes
 // the time, so mounting the widget, or leaving it unchanged, never marks the record as edited.
 const modelValue = defineModel<string | null>()
 
@@ -125,13 +127,23 @@ const meridiem = ref(defaultMeridiem == 'AM' ? 'AM' : 'PM')
 
 const parseTime = (value: unknown): { hours: number; minutes: number; seconds: number } | undefined => {
 	if (typeof value !== 'string') return undefined
-	const match = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(value)
-	if (!match) return undefined
-	const hours = Number(match[1])
-	const minutes = Number(match[2])
-	const seconds = Number(match[3] ?? 0)
+	const time = parseTimeOfDay(value)
+	return time ? { hours: time.hour, minutes: time.minute, seconds: time.second } : undefined
+}
+
+// A box's number, or undefined when it holds anything but one or two digits.
+const boxNumber = (box: string): number | undefined => (/^\s*\d{1,2}\s*$/.test(box) ? Number(box) : undefined)
+
+// The time of day a bound widget's boxes write, or undefined when they write none. A 12-hour clock also reads
+// 13–23 as the afternoon and 0 as midnight, as typed by someone used to a 24-hour one: 13 is 1 PM, not 12:30 AM.
+const typedTime = (): { hours: number; minutes: number; seconds: number } | undefined => {
+	const hours = boxNumber(timeData.hours)
+	const minutes = boxNumber(timeData.minutes)
+	const seconds = useSeconds ? boxNumber(timeData.seconds) : 0
+	if (hours === undefined || minutes === undefined || seconds === undefined) return undefined
 	if (hours > 23 || minutes > 59 || seconds > 59) return undefined
-	return { hours, minutes, seconds }
+	if (allowMilitaryTime || hours === 0 || hours > 12) return { hours, minutes, seconds }
+	return { hours: meridiem.value === 'PM' ? (hours % 12) + 12 : hours % 12, minutes, seconds }
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -204,15 +216,29 @@ const confirmTime = () => {
 		if (isEmpty()) return
 	}
 
-	const maxHours = allowMilitaryTime ? 23 : 12
-	const minHours = allowMilitaryTime ? 0 : 1
 	// Typing into an empty field, a box left empty beside one typed in is the start of its unit: 12 AM, :00.
-	// An unbound widget's empty box is the end of its unit, as it always has been.
 	if (bound.value) {
 		if (timeData.hours === '') timeData.hours = allowMilitaryTime ? '00' : '12'
 		if (timeData.minutes === '') timeData.minutes = '00'
 		if (timeData.seconds === '') timeData.seconds = '00'
+
+		// A field writes only a time someone typed. A box that holds no time (a letter, `after lunch`, 75 minutes)
+		// writes nothing, and the boxes go back to the time the record holds.
+		const time = typedTime()
+		if (!time) {
+			const held = parseTime(modelValue.value)
+			if (held) showTime(held)
+			else clearTime()
+			return
+		}
+		showTime(time)
+		emitTime('user')
+		return
 	}
+
+	// An unbound widget's box is held to its unit, as it always has been: an empty or unreadable box is the end of it.
+	const maxHours = allowMilitaryTime ? 23 : 12
+	const minHours = allowMilitaryTime ? 0 : 1
 	let hours = Number(timeData.hours)
 	let minutes = Number(timeData.minutes)
 	let seconds = Number(timeData.seconds)
