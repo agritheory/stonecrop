@@ -158,7 +158,7 @@ Live line items with the same field components are on playground orders — open
 
 ## Filtering & Sorting
 
-Clicking a column's header sorts by it: ascending, then descending, then back to the table's own order (`sortable: false` turns this off). Setting `filterable` adds a filter control. `filterType` picks the control: `'text'` for free-text matching, `'select'` for a dropdown (supply `filterOptions`, or omit them to auto-derive from the column's data), or `'dateRange'` for a date span.
+Clicking a column's header sorts by it: ascending, then descending, then back to the table's own order (`sortable: false` turns this off). The sorted column's header shows an arrow for the direction (▲ ascending, ▼ descending) and carries `aria-sort`. Setting `filterable` adds a filter control. `filterType` picks the control: `'text'` for free-text matching, `'select'` for a dropdown (supply `filterOptions`, or omit them to auto-derive from the column's data), or `'dateRange'` for a date span.
 
 ::demo-panel
 :::client-only
@@ -313,6 +313,6 @@ rows:
 
 ## Accessibility
 
-`ATable` renders a native `<table>` with real `<thead>`/`<tbody>`/`<tr>`/`<td>` elements, so screen readers get correct row/column structure and cell content for free. Sort and filter controls in the header, and the row-action icons/dropdown, are plain `<button>`/`<input>` elements with no `aria-label` or `aria-sort` attributes in the current source — a screen reader announces them by their visible text/icon only, not by role or state.
+`ATable` renders a native `<table>` with real `<thead>`/`<tbody>`/`<tr>`/`<td>` elements, so screen readers get correct row/column structure and cell content for free. The header of the column the table is sorted by carries `aria-sort` (`ascending` or `descending`), so a screen reader announces the sort with the column. Filter controls in the header, and the row-action icons/dropdown, are plain `<button>`/`<input>` elements with no `aria-label` in the current source — a screen reader announces them by their visible text/icon only.
 
 Source: [`atable/src/components/ATable.vue`](https://github.com/agritheory/stonecrop/blob/development/atable/src/components/ATable.vue)

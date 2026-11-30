@@ -391,4 +391,40 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		// Should call resizeColumn with new width
 		expect(spy).toHaveBeenCalledWith(0, 150)
 	})
+
+	it('shows the sorted column and its direction on its header', async () => {
+		const wrapper = mount(ATableHeader, {
+			props: { columns: mockColumns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+		})
+		const header = (colIndex: number) => wrapper.find(`th[data-colindex="${colIndex}"]`)
+
+		// Unsorted: no header is marked
+		expect(wrapper.find('.atable-sort-indicator').exists()).toBe(false)
+		expect(wrapper.findAll('th[aria-sort]').length).toBe(0)
+
+		// First click: ascending
+		await header(1).trigger('click')
+		expect(header(1).attributes('aria-sort')).toBe('ascending')
+		expect(header(1).find('.atable-sort-indicator').attributes('data-direction')).toBe('asc')
+		expect(header(1).find('.atable-sort-indicator').attributes('aria-hidden')).toBe('true')
+		expect(header(0).attributes('aria-sort')).toBeUndefined()
+		expect(header(0).find('.atable-sort-indicator').exists()).toBe(false)
+
+		// Second click: descending
+		await header(1).trigger('click')
+		expect(header(1).attributes('aria-sort')).toBe('descending')
+		expect(header(1).find('.atable-sort-indicator').attributes('data-direction')).toBe('desc')
+
+		// Third click: back to the table's own order, nothing marked
+		await header(1).trigger('click')
+		expect(wrapper.findAll('th[aria-sort]').length).toBe(0)
+		expect(wrapper.find('.atable-sort-indicator').exists()).toBe(false)
+
+		// Sorting another column moves the mark
+		await header(1).trigger('click')
+		await header(2).trigger('click')
+		expect(header(1).attributes('aria-sort')).toBeUndefined()
+		expect(header(2).attributes('aria-sort')).toBe('ascending')
+	})
 })

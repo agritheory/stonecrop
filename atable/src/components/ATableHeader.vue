@@ -26,8 +26,16 @@
 				tabindex="-1"
 				:style="store.getHeaderCellStyle(column)"
 				:class="`${column.pinned ? 'sticky-column' : ''} ${column.sortable === false ? '' : 'cursor-pointer'}`"
+				:aria-sort="ariaSort(colKey)"
 				@click="column.sortable !== false ? handleSort(colKey) : undefined">
 				<slot>{{ column.label || String.fromCharCode(colKey + 97).toUpperCase() }}</slot>
+				<span
+					v-if="sortDirection(colKey)"
+					class="atable-sort-indicator"
+					:data-direction="sortDirection(colKey)"
+					aria-hidden="true">
+					{{ sortDirection(colKey) === 'asc' ? '▲' : '▼' }}
+				</span>
 			</th>
 			<!-- Row actions header cell (end position) -->
 			<th v-if="showRowActionsHeader && rowActionsPosition === 'end'" class="row-actions-header" />
@@ -81,6 +89,17 @@ const rowActionsPosition = computed(() => store.config.rowActions?.position ?? '
 
 const handleSort = (colIndex: number) => store.sortByColumn(colIndex)
 
+// The column the rows are sorted by, and its direction, show on its header: an arrow for sighted
+// users and `aria-sort` for screen readers. Only the sorted column carries `aria-sort`.
+const sortDirection = (colIndex: number) => (store.sortState.column === colIndex ? store.sortState.direction : null)
+
+const ariaSort = (colIndex: number) => {
+	const direction = sortDirection(colIndex)
+	if (direction === 'asc') return 'ascending'
+	if (direction === 'desc') return 'descending'
+	return undefined
+}
+
 const onResize = (entries: ReadonlyArray<ResizeObserverEntry>) => {
 	for (const entry of entries) {
 		if (entry.borderBoxSize.length === 0) continue
@@ -129,6 +148,12 @@ th {
 
 .cursor-pointer {
 	cursor: pointer;
+}
+
+.atable-sort-indicator {
+	margin-left: 0.5ch;
+	font-size: 0.75em;
+	color: var(--sc-header-text-color);
 }
 
 .atable-filters-row th {
