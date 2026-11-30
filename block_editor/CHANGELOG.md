@@ -1,5 +1,12 @@
 # @stonecrop/block-editor
 
+## 0.64.3
+
+### Patch Changes
+
+- Updated dependencies [f8f7632]
+  - @stonecrop/utilities@0.64.3
+
 ## 0.64.2
 
 ### Patch Changes
