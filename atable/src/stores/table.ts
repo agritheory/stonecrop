@@ -97,7 +97,7 @@ function dayOfCell(cellValue: unknown, column: TableColumn): string | undefined 
  * afternoon), and a filter that reads as a time also finds the same time however it is written (`14:05`).
  */
 function timeCellMatches(cellValue: unknown, filterText: string): boolean {
-	const time = cellValue == null || cellValue === '' ? undefined : parseTimeOfDay(String(cellValue))
+	const time = typeof cellValue === 'string' ? parseTimeOfDay(cellValue) : undefined
 	if (!time) return false
 	if (formatTimeOfDay(time).toLowerCase().includes(filterText.trim().toLowerCase())) return true
 	const wanted = parseTimeOfDay(filterText)
