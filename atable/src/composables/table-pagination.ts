@@ -101,6 +101,7 @@ export function useTablePagination(options: UseTablePaginationOptions): TablePag
 			// Keep the footer after the last "Load more" so completion is visible, not silent.
 			return (
 				serverHasMore.value ||
+				hasLocalNext.value ||
 				hasPrev.value ||
 				loading.value ||
 				error.value !== null ||
