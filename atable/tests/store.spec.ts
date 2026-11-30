@@ -1519,6 +1519,28 @@ describe('table store', { tags: ['component'] }, () => {
 			timeStore.setFilter(1, { value: '.000000' })
 			expect(timeStore.filteredRows).toEqual([])
 		})
+
+		// A column with its own `format` shows its own text, so it keeps the plain text filter, as its cell keeps
+		// its own editing.
+		it('leaves a time column with its own format to the plain text filter', () => {
+			const formatted = createTableStore({
+				columns: [
+					{ name: 'item', label: 'Item' },
+					{
+						name: 'at',
+						label: 'At',
+						component: 'ADateTimeInput',
+						format: (value: unknown) => (typeof value === 'string' ? value.slice(0, 5) : ''),
+					},
+				],
+				rows: [
+					{ item: 'Morning', at: '09:30:00' },
+					{ item: 'Afternoon', at: '14:05:00' },
+				],
+			})
+			formatted.setFilter(1, { value: '14' })
+			expect(formatted.filteredRows.map(r => r.item)).toEqual(['Afternoon'])
+		})
 	})
 
 	describe('quantity column filtering and sorting', () => {

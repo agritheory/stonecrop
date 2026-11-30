@@ -112,7 +112,9 @@ function applyFilter(cellValue: any, filter: FilterState, column: TableColumn): 
 
 	switch (filterType) {
 		case 'text': {
-			if (!column.linkDoctype && componentCategory(column.component) === 'time') {
+			// A time column with its own `format` shows its own text, so it keeps the plain text filter, as its cell
+			// keeps its own editing.
+			if (!column.linkDoctype && !column.format && componentCategory(column.component) === 'time') {
 				return timeCellMatches(cellValue, String(value))
 			}
 			const searchableText = column.linkDoctype
