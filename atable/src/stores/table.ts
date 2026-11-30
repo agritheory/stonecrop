@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { componentCategory } from '@stonecrop/schema'
 import type { BadgeDescriptor } from '@stonecrop/schema'
-import { compareSemver, formatTimeOfDay, fromISODate, fromISOTime } from '@stonecrop/utilities'
+import { compareSemver, formatTimeOfDay, fromISODate, parseTimeOfDay } from '@stonecrop/utilities'
 import { Temporal } from 'temporal-polyfill'
 import { type CSSProperties, computed, ref } from 'vue'
 
@@ -92,6 +92,18 @@ function dayOfCell(cellValue: unknown, column: TableColumn): string | undefined 
 	return Temporal.Instant.fromEpochMilliseconds(epochMilliseconds).toZonedDateTimeISO(zone).toPlainDate().toString()
 }
 
+/**
+ * Whether a time cell matches a text filter. The cell is searched as it shows (`2:05 PM`, so `PM` finds the
+ * afternoon), and a filter that reads as a time also finds the same time however it is written (`14:05`).
+ */
+function timeCellMatches(cellValue: unknown, filterText: string): boolean {
+	const time = cellValue == null || cellValue === '' ? undefined : parseTimeOfDay(String(cellValue))
+	if (!time) return false
+	if (formatTimeOfDay(time).toLowerCase().includes(filterText.trim().toLowerCase())) return true
+	const wanted = parseTimeOfDay(filterText)
+	return wanted !== undefined && Temporal.PlainTime.compare(time, wanted) === 0
+}
+
 function applyFilter(cellValue: any, filter: FilterState, column: TableColumn): boolean {
 	const filterType = resolveFilterType(column)
 	const value = filter.value
@@ -100,6 +112,9 @@ function applyFilter(cellValue: any, filter: FilterState, column: TableColumn): 
 
 	switch (filterType) {
 		case 'text': {
+			if (!column.linkDoctype && componentCategory(column.component) === 'time') {
+				return timeCellMatches(cellValue, String(value))
+			}
 			const searchableText = column.linkDoctype
 				? linkSearchableText(cellValue)
 				: componentCategory(column.component) === 'richtext'
@@ -558,7 +573,7 @@ export const createTableStore = (initData: {
 				if (category === 'datetime') return value != null ? new Date(String(value)).toLocaleString() : value
 				if (category === 'time') {
 					if (value == null || value === '') return value
-					const time = fromISOTime(String(value))
+					const time = parseTimeOfDay(String(value))
 					return time ? formatTimeOfDay(time) : 'Invalid Time'
 				}
 				if (category === 'quantity') return formatQuantity(value)

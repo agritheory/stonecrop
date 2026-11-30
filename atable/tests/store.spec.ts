@@ -284,6 +284,17 @@ describe('table store', { tags: ['component'] }, () => {
 				expect(store.getFormattedValue(0, 0, null)).toBeNull()
 			})
 
+			// PostGraphile gives a `timetz` column the same `Time` scalar, its value carrying an offset.
+			it('shows a timetz value as the time it writes', () => {
+				store.columns[0] = { name: 'id', component: 'ADateTimeInput' }
+				const expected = new Date(2024, 5, 15, 14, 30).toLocaleTimeString(undefined, {
+					hour: 'numeric',
+					minute: '2-digit',
+				})
+				expect(store.getFormattedValue(0, 0, '14:30:00+05:30')).toBe(expected)
+				expect(store.getFormattedValue(0, 0, '14:30:00-08')).toBe(expected)
+			})
+
 			it('formats a Quantity composite value as "<qty> <uom>"', () => {
 				store.columns[0] = { name: 'id', component: 'AQuantityInput' }
 				expect(store.getFormattedValue(0, 0, { qty: 2, uom: 'Box' })).toBe('2 Box')
@@ -1468,6 +1479,45 @@ describe('table store', { tags: ['component'] }, () => {
 			// After expanding parent, child becomes visible
 			treeStore.toggleRowExpand(0)
 			expect(treeStore.isRowVisible(1)).toBe(true)
+		})
+	})
+
+	// A time column shows `2:05 PM`, not the `14:05:00` it stores, and is filtered by what it shows (#568).
+	describe('time column filtering', () => {
+		const shown = (hour: number, minute: number) =>
+			new Date(2024, 5, 15, hour, minute).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+
+		let timeStore: ReturnType<typeof createTableStore>
+		beforeEach(() => {
+			timeStore = createTableStore({
+				columns: [
+					{ name: 'item', label: 'Item' },
+					{ name: 'at', label: 'At', component: 'ADateTimeInput' },
+				],
+				rows: [
+					{ item: 'Morning', at: '09:30:00' },
+					{ item: 'Afternoon', at: '14:05:00.000000' },
+					{ item: 'Zoned', at: '14:05:00+05:30' },
+					{ item: 'Empty', at: null },
+				],
+			})
+		})
+
+		it('finds a time by the text its cell shows', () => {
+			timeStore.setFilter(1, { value: shown(14, 5) })
+			expect(timeStore.filteredRows.map(r => r.item)).toEqual(['Afternoon', 'Zoned'])
+		})
+
+		it('finds a time however the filter writes it', () => {
+			timeStore.setFilter(1, { value: '14:05' })
+			expect(timeStore.filteredRows.map(r => r.item)).toEqual(['Afternoon', 'Zoned'])
+			timeStore.setFilter(1, { value: '9:30 am' })
+			expect(timeStore.filteredRows.map(r => r.item)).toEqual(['Morning'])
+		})
+
+		it('does not search the stored text', () => {
+			timeStore.setFilter(1, { value: '.000000' })
+			expect(timeStore.filteredRows).toEqual([])
 		})
 	})
 

@@ -12,7 +12,7 @@
 		:class="cellClasses"
 		@focus="onFocus"
 		@focusout="onFocusOut"
-		@keydown="onArithmeticKeydown"
+		@keydown="onCellKeydown"
 		@paste="updateCellData"
 		@input="debouncedUpdateCellData"
 		@click="onCellClick">
@@ -41,6 +41,7 @@ import {
 	KeypressHandlers,
 	defaultKeypressHandlers,
 	isArithmeticKey,
+	parseTimeOfDay,
 	roundToPrecision,
 	useArithmeticInput,
 	useKeyboardNav,
@@ -103,6 +104,12 @@ const arithmeticCell = computed(
 		componentCategory(column.value.component) === 'number' &&
 		!(column.value.options && !Array.isArray(column.value.options) && column.value.options.arithmetic === false)
 )
+
+// A time column shows a time as the locale writes one (`2:15 PM`), and takes one typed that way or as stored
+// (`14:15`). The typed text is read once the cell is left or Enter is pressed, and written as `HH:MM:SS`; text that
+// is no time writes nothing, and the cell goes back to the time it held. A column with its own `format` is left as
+// it is, as its text is the column's own to read.
+const timeCell = computed(() => !column.value.format && componentCategory(column.value.component) === 'time')
 
 // Typing into a contenteditable cell can replace the rendered span with bare text nodes, and Vue patches only the
 // span it rendered: a committed result puts that span back to show it.
@@ -352,6 +359,39 @@ const commitArithmetic = () => {
 	if (document.activeElement === cell) placeCaretAtEnd(cell)
 }
 
+// Whether two cell values hold the same time of day, however each is written (`09:30` and `09:30:00.000000`).
+const sameTime = (a: unknown, b: unknown) => {
+	const read = (value: unknown) => (value == null || value === '' ? undefined : parseTimeOfDay(String(value)))
+	const first = read(a)
+	const second = read(b)
+	if (!first || !second) return (a ?? '') === (b ?? '')
+	return first.equals(second)
+}
+
+const commitTime = () => {
+	const cell = cellRef.value
+	if (!cell || !timeCell.value || !isContentEditable.value) return
+	const typed = (cell.textContent ?? '').trim()
+	if (typed === currentData.value.trim()) return
+
+	const held = store.getCellData(colIndex, rowIndex)
+	// An emptied cell holds no time, as an emptied form field does.
+	const time = typed === '' ? null : parseTimeOfDay(typed)
+	if (time !== undefined) {
+		const value = time ? time.toString({ smallestUnit: 'second' }) : null
+		if (!sameTime(value, held)) store.setCellData(colIndex, rowIndex, value)
+	}
+	cellModified.value = !sameTime(store.getCellData(colIndex, rowIndex), originalData)
+
+	// Show the time now as the cell writes it, or the one it went back to: the next edit starts from this text.
+	const span = textSpan.value
+	if (span) {
+		cell.replaceChildren(span)
+		span.textContent = String(renderedValue.value ?? '')
+	}
+	currentData.value = cell.textContent ?? ''
+}
+
 const placeCaretAtEnd = (cell: HTMLElement) => {
 	try {
 		const range = document.createRange()
@@ -363,6 +403,11 @@ const placeCaretAtEnd = (cell: HTMLElement) => {
 	} catch {
 		// Fallback for environments where the Range API is not fully supported
 	}
+}
+
+const onCellKeydown = (event: KeyboardEvent) => {
+	if (event.key === 'Enter') commitTime()
+	onArithmeticKeydown(event)
 }
 
 const onArithmeticKeydown = (event: KeyboardEvent) => {
@@ -405,6 +450,7 @@ const cellTextWith = (inserted: string): string | undefined => {
 
 const onFocusOut = (event: FocusEvent) => {
 	commitArithmetic()
+	commitTime()
 	if (!tupleCategory.value || !column.value.edit || !tupleCellActive.value) return
 
 	const related = event.relatedTarget
@@ -502,6 +548,8 @@ const updateCellData = (payload: Event) => {
 		if (pasted && !arithmetic.accepts(cellTextWith(pasted) ?? pasted)) payload.preventDefault()
 		return
 	}
+	// A time cell is read once it is left, not as it is typed: "2:3" is no time yet.
+	if (timeCell.value) return
 
 	const target = payload.target as HTMLTableCellElement
 	if (target.textContent === currentData.value) {

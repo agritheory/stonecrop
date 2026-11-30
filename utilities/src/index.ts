@@ -2,7 +2,7 @@ import { App } from 'vue'
 
 import { defaultKeypressHandlers, useKeyboardNav } from './composables/keyboard'
 export { useArithmeticInput, type ArithmeticInputOptions } from './composables/arithmeticInput'
-import { formatTimeOfDay, fromISODate, fromISOTime } from './dates'
+import { formatTimeOfDay, fromISODate, parseTimeOfDay } from './dates'
 import { compareSemver, isSemver, isSemverPrefix } from './semver'
 export type * from './types'
 
@@ -41,9 +41,9 @@ export {
 	defaultKeypressHandlers,
 	formatTimeOfDay,
 	fromISODate,
-	fromISOTime,
 	install,
 	isSemver,
 	isSemverPrefix,
+	parseTimeOfDay,
 	useKeyboardNav,
 }

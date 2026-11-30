@@ -74,9 +74,6 @@ export function formatTimeOfDay(time: Temporal.PlainTime, locales?: Intl.Locales
 export function fromISODate(day: string): Temporal.PlainDate | undefined;
 
 // @public
-export function fromISOTime(time: string): Temporal.PlainTime | undefined;
-
-// @public
 export function install(_app: App): void;
 
 // @public
@@ -111,6 +108,9 @@ export type NumberSeparators = {
 
 // @public
 export function parseCurrencyAmountInput(text: string, locale?: string): number | null;
+
+// @public
+export function parseTimeOfDay(time: string): Temporal.PlainTime | undefined;
 
 // @public
 export type RichTextBlockParts = {
