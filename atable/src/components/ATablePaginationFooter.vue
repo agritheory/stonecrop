@@ -50,7 +50,7 @@ const props = defineProps<{
 }>()
 
 const showCompleteNote = computed(() => !props.hasMore && props.hasEverHadMore)
-const showControls = computed(() => props.hasMore || props.hasPrev)
+const showControls = computed(() => props.hasNext || props.hasPrev)
 
 const onNext = () => {
 	void props.next()
