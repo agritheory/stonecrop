@@ -118,8 +118,7 @@
 
 <script setup lang="ts">
 import { vOnClickOutside } from '@vueuse/components'
-import { useMutationObserver } from '@vueuse/core'
-import { computed, inject, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 
 import ACell from './ACell.vue'
 import AGanttConnection from './AGanttConnection.vue'
@@ -355,24 +354,31 @@ const syncSchemaColumns = (next: TableColumn[], previous: TableColumn[]) => {
 	})
 }
 
+// Pinned cells stick only once they are given their offset from the left edge. The store's columns
+// decide what is pinned, whether they came from the `columns` model or from the schema, as a form's
+// table does (#595).
+// Every row drawn after the first — a line added, a table that mounts empty, the next page, a sort or
+// a filter redrawing the rows — needs its pinned cells placed too. Tree views also watch inside the
+// rows to catch rows expanding.
+let rowsObserver: MutationObserver | undefined
 onMounted(() => {
-	if (columns.value?.some(column => column.pinned)) {
-		assignStickyCellWidths()
+	if (store.hasPinnedColumns) assignStickyCellWidths()
 
-		// in tree views, also add a mutation observer to capture and adjust expanded rows
-		if (store.isTreeView) {
-			useMutationObserver(tableRef, assignStickyCellWidths, { childList: true, subtree: true })
-		}
+	const target = store.isTreeView ? tableRef.value : tableRef.value?.tBodies[0]
+	if (target) {
+		rowsObserver = new MutationObserver(() => {
+			if (store.hasPinnedColumns) assignStickyCellWidths()
+		})
+		rowsObserver.observe(target, { childList: true, subtree: store.isTreeView })
 	}
 })
+onBeforeUnmount(() => rowsObserver?.disconnect())
 
-// A table that mounts empty has no data row to size its pinned columns from; size them once rows arrive.
+// A column can be pinned after the table is shown.
 watch(
-	() => visibleRows.value.length > 0,
-	(hasRows, hadRows) => {
-		if (hasRows && !hadRows && store.hasPinnedColumns) {
-			void nextTick(assignStickyCellWidths)
-		}
+	() => store.columns.map(column => Boolean(column.pinned)).join(),
+	() => {
+		if (store.hasPinnedColumns) void nextTick(assignStickyCellWidths)
 	}
 )
 

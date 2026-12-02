@@ -1,4 +1,4 @@
-import { config, mount } from '@vue/test-utils'
+import { config, flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { defineComponent, h, nextTick } from 'vue'
@@ -1386,5 +1386,53 @@ describe('Schema-driven columns', { tags: ['component'] }, () => {
 		})
 		expect(wrapper.vm.store.columns).toEqual(explicitColumns)
 		expect(wrapper.vm.store.columns).toHaveLength(2)
+	})
+})
+
+// #595: a pinned cell only sticks once it has its offset from the left edge.
+describe('Pinned columns', { tags: ['component'] }, () => {
+	beforeEach(() => {
+		setActivePinia(createPinia())
+	})
+
+	const pinnedCellsOf = (row: Element) =>
+		Array.from(row.querySelectorAll<HTMLElement>('td.sticky-column, td.sticky-index'))
+
+	it('places the pinned cells of a table whose columns come from its schema', () => {
+		const schema = [
+			{ fieldname: 'added', component: 'ATextInput', label: 'Added', pinned: true },
+			{ fieldname: 'item', component: 'ATextInput', label: 'Item' },
+		] as ColumnSchema[]
+		const wrapper = mount(ATable, {
+			props: { rows: [{ added: 'today', item: 'Apple' }], schema, config: { view: 'list' } },
+		})
+
+		const cells = pinnedCellsOf(wrapper.find('tbody tr.atable-row').element)
+		expect(cells.length).toBeGreaterThan(1)
+		for (const cell of cells) expect(cell.style.left).not.toBe('')
+	})
+
+	it('places the pinned cells of a row added after the table first shows rows', async () => {
+		const columns: TableColumn[] = [
+			{ name: 'id', label: 'ID', width: '100px', pinned: true },
+			{ name: 'name', label: 'Name', width: '200px' },
+		]
+		const wrapper = mount(ATable, {
+			props: { rows: [{ id: 1, name: 'Alice' }], columns, config: { view: 'list' } },
+		})
+
+		await wrapper.setProps({
+			rows: [
+				{ id: 1, name: 'Alice' },
+				{ id: 2, name: 'Bob' },
+			],
+		})
+		await flushPromises()
+
+		const rows = wrapper.findAll('tbody tr.atable-row')
+		expect(rows).toHaveLength(2)
+		const cells = pinnedCellsOf(rows[1].element)
+		expect(cells.length).toBeGreaterThan(1)
+		for (const cell of cells) expect(cell.style.left).not.toBe('')
 	})
 })
