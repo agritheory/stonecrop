@@ -1,7 +1,7 @@
 <template>
 	<thead v-if="columns.length">
 		<!-- Header row -->
-		<tr class="atable-header-row" tabindex="-1">
+		<tr ref="headerRow" class="atable-header-row" tabindex="-1">
 			<!-- Row actions header cell (before-index position) -->
 			<th
 				v-if="showRowActionsHeader && rowActionsPosition === 'before-index'"
@@ -28,6 +28,7 @@
 				:class="`${column.pinned ? 'sticky-column' : ''} ${column.sortable === false ? '' : 'cursor-pointer'}`"
 				@click="column.sortable !== false ? handleSort(colKey) : undefined">
 				<slot>{{ column.label || String.fromCharCode(colKey + 97).toUpperCase() }}</slot>
+				<span v-if="column.sortable !== false" class="atable-sort-indicator" aria-hidden="true" />
 			</th>
 			<!-- Row actions header cell (end position) -->
 			<th v-if="showRowActionsHeader && rowActionsPosition === 'end'" class="row-actions-header" />
@@ -63,7 +64,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef, watchPostEffect } from 'vue'
 import { vResizeObserver } from '@vueuse/components'
 import ATableColumnFilter from './ATableColumnFilter.vue'
 import type { TableColumn, TableStore } from '../types'
@@ -80,6 +81,26 @@ const showRowActionsHeader = computed(() => store.config.rowActions?.enabled ?? 
 const rowActionsPosition = computed(() => store.config.rowActions?.position ?? 'before-index')
 
 const handleSort = (colIndex: number) => store.sortByColumn(colIndex)
+
+// The sorted column and its direction show on its header cell: `aria-sort` for screen readers, and an arrow drawn
+// from `data-sort-direction` for sighted users. Both are set on the cell directly rather than through the template,
+// so a sort doesn't redraw the header: a redraw writes each cell's declared width back over widths set since, such
+// as a column dragged by its resize handle or pinned columns sized when the table mounted.
+const headerRow = useTemplateRef<HTMLTableRowElement>('headerRow')
+watchPostEffect(() => {
+	const { column: sortedColumn, direction } = store.sortState
+	// Reading the columns also marks the cells again after the header redraws for a change of columns
+	if (!headerRow.value || columns.length === 0) return
+	for (const cell of headerRow.value.querySelectorAll<HTMLElement>('th[data-colindex]')) {
+		if (direction && Number(cell.dataset.colindex) === sortedColumn) {
+			cell.setAttribute('aria-sort', direction === 'asc' ? 'ascending' : 'descending')
+			cell.dataset.sortDirection = direction
+		} else {
+			cell.removeAttribute('aria-sort')
+			delete cell.dataset.sortDirection
+		}
+	}
+})
 
 const onResize = (entries: ReadonlyArray<ResizeObserverEntry>) => {
 	for (const entry of entries) {
@@ -129,6 +150,20 @@ th {
 
 .cursor-pointer {
 	cursor: pointer;
+}
+
+.atable-header-row th[data-sort-direction] .atable-sort-indicator {
+	margin-left: 0.5ch;
+	font-size: 0.75em;
+	color: var(--sc-header-text-color);
+}
+
+.atable-header-row th[data-sort-direction='asc'] .atable-sort-indicator::before {
+	content: '▲';
+}
+
+.atable-header-row th[data-sort-direction='desc'] .atable-sort-indicator::before {
+	content: '▼';
 }
 
 .atable-filters-row th {
