@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.64.5
+
+### Patch Changes
+
+- 118e33a: A sorted table's header shows which column it's sorted by and in which direction: an arrow (▲ ascending, ▼ descending) next to the column's label, and `aria-sort` on that header for screen readers.
+- @stonecrop/schema@0.64.5
+  - @stonecrop/themes@0.64.5
+  - @stonecrop/utilities@0.64.5
+
 ## 0.64.4
 
 ### Patch Changes
