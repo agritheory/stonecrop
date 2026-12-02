@@ -27,14 +27,17 @@
 				:style="store.getHeaderCellStyle(column)"
 				:class="`${column.pinned ? 'sticky-column' : ''} ${column.sortable === false ? '' : 'cursor-pointer'}`"
 				:aria-sort="ariaSort(colKey)"
+				@mousedown="onHeaderPress($event, colKey)"
 				@click="column.sortable !== false ? handleSort(colKey) : undefined">
 				<slot>{{ column.label || String.fromCharCode(colKey + 97).toUpperCase() }}</slot>
+				<!-- Every sortable header holds the arrow's room, hidden until it's sorted, so sorting changes no width -->
 				<span
-					v-if="sortDirection(colKey)"
+					v-if="column.sortable !== false"
 					class="atable-sort-indicator"
-					:data-direction="sortDirection(colKey)"
+					:class="{ 'atable-sort-indicator--hidden': !sortDirection(colKey) }"
+					:data-direction="sortDirection(colKey) ?? undefined"
 					aria-hidden="true">
-					{{ sortDirection(colKey) === 'asc' ? '▲' : '▼' }}
+					{{ sortDirection(colKey) === 'desc' ? '▼' : '▲' }}
 				</span>
 			</th>
 			<!-- Row actions header cell (end position) -->
@@ -100,6 +103,22 @@ const ariaSort = (colIndex: number) => {
 	return undefined
 }
 
+// A header dragged wider or narrower by its resize handle keeps that width on its column, so the header
+// redrawing (e.g. on the sort the release also triggers) doesn't put the declared width back. The width is
+// saved on release, before the click that follows it.
+const onHeaderPress = (event: MouseEvent, colIndex: number) => {
+	const cell = event.currentTarget as HTMLElement
+	const startWidth = cell.offsetWidth
+	window.addEventListener(
+		'mouseup',
+		() => {
+			const endWidth = cell.offsetWidth
+			if (endWidth !== startWidth) store.resizeColumn(colIndex, endWidth)
+		},
+		{ once: true, capture: true }
+	)
+}
+
 const onResize = (entries: ReadonlyArray<ResizeObserverEntry>) => {
 	for (const entry of entries) {
 		if (entry.borderBoxSize.length === 0) continue
@@ -154,6 +173,10 @@ th {
 	margin-left: 0.5ch;
 	font-size: 0.75em;
 	color: var(--sc-header-text-color);
+}
+
+.atable-sort-indicator--hidden {
+	visibility: hidden;
 }
 
 .atable-filters-row th {

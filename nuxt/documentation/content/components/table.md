@@ -313,6 +313,6 @@ rows:
 
 ## Accessibility
 
-`ATable` renders a native `<table>` with real `<thead>`/`<tbody>`/`<tr>`/`<td>` elements, so screen readers get correct row/column structure and cell content for free. The header of the column the table is sorted by carries `aria-sort` (`ascending` or `descending`), so a screen reader announces the sort with the column. Filter controls in the header, and the row-action icons/dropdown, are plain `<button>`/`<input>` elements with no `aria-label` in the current source — a screen reader announces them by their visible text/icon only.
+`ATable` renders a native `<table>` with real `<thead>`/`<tbody>`/`<tr>`/`<td>` elements, so screen readers get correct row/column structure and cell content for free. The header of the column the table is sorted by carries `aria-sort` (`ascending` or `descending`), so a screen reader announces the sort with the column. Filter controls in the header are plain `<input>`/`<select>` elements with no `aria-label` in the current source, so a screen reader announces them by their visible content only. In icon mode each row-action icon is named by its action (e.g. "Add Record", "Delete Record"); the ⋮ dropdown toggle has no accessible name.
 
 Source: [`atable/src/components/ATable.vue`](https://github.com/agritheory/stonecrop/blob/development/atable/src/components/ATable.vue)

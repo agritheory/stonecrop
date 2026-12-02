@@ -67,11 +67,17 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		})
 
 		const headerCells = wrapper.findAll('th')
+		// The label is the header's text without its (hidden) sort arrow
+		const label = (index: number) => {
+			const cell = headerCells[index]
+			const arrow = cell.find('.atable-sort-indicator')
+			return (arrow.exists() ? cell.text().replace(arrow.text(), '') : cell.text()).trim()
+		}
 		// Skip the first cell (zero column)
-		expect(headerCells[1].text()).toBe('Column 1')
-		expect(headerCells[2].text()).toBe('Column 2')
+		expect(label(1)).toBe('Column 1')
+		expect(label(2)).toBe('Column 2')
 		// Should generate letter for empty label
-		expect(headerCells[3].text()).toBe('C')
+		expect(label(3)).toBe('C')
 	})
 
 	it('should apply correct styles from store', () => {
@@ -399,8 +405,10 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		})
 		const header = (colIndex: number) => wrapper.find(`th[data-colindex="${colIndex}"]`)
 
+		const shownIndicators = () => wrapper.findAll('.atable-sort-indicator:not(.atable-sort-indicator--hidden)')
+
 		// Unsorted: no header is marked
-		expect(wrapper.find('.atable-sort-indicator').exists()).toBe(false)
+		expect(shownIndicators().length).toBe(0)
 		expect(wrapper.findAll('th[aria-sort]').length).toBe(0)
 
 		// First click: ascending
@@ -409,7 +417,7 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		expect(header(1).find('.atable-sort-indicator').attributes('data-direction')).toBe('asc')
 		expect(header(1).find('.atable-sort-indicator').attributes('aria-hidden')).toBe('true')
 		expect(header(0).attributes('aria-sort')).toBeUndefined()
-		expect(header(0).find('.atable-sort-indicator').exists()).toBe(false)
+		expect(header(0).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
 
 		// Second click: descending
 		await header(1).trigger('click')
@@ -419,12 +427,68 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		// Third click: back to the table's own order, nothing marked
 		await header(1).trigger('click')
 		expect(wrapper.findAll('th[aria-sort]').length).toBe(0)
-		expect(wrapper.find('.atable-sort-indicator').exists()).toBe(false)
+		expect(shownIndicators().length).toBe(0)
 
 		// Sorting another column moves the mark
 		await header(1).trigger('click')
 		await header(2).trigger('click')
 		expect(header(1).attributes('aria-sort')).toBeUndefined()
 		expect(header(2).attributes('aria-sort')).toBe('ascending')
+	})
+	it('keeps room for the sort arrow on every sortable header, so sorting changes no width', async () => {
+		const columns = mockColumns.map((col, i) => Object.assign({}, col, { sortable: i !== 2 }))
+		const wrapper = mount(ATableHeader, {
+			props: { columns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+		})
+		const header = (colIndex: number) => wrapper.find(`th[data-colindex="${colIndex}"]`)
+
+		// Sortable headers hold a hidden arrow; a non-sortable one has none
+		expect(header(0).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
+		expect(header(1).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
+		expect(header(2).find('.atable-sort-indicator').exists()).toBe(false)
+
+		await header(0).trigger('click')
+		expect(header(0).find('.atable-sort-indicator').classes()).not.toContain('atable-sort-indicator--hidden')
+		expect(header(1).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
+	})
+
+	it('keeps a dragged width when the header redraws on the sort its release triggers', async () => {
+		const wrapper = mount(ATableHeader, {
+			props: { columns: store.columns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+			attachTo: document.body,
+		})
+		const cell = wrapper.find('th[data-colindex="1"]')
+		let width = 150
+		Object.defineProperty(cell.element, 'offsetWidth', { get: () => width, configurable: true })
+
+		// Press on the resize handle, drag it to 220px, let go
+		await cell.trigger('mousedown')
+		width = 220
+		window.dispatchEvent(new MouseEvent('mouseup'))
+		await cell.trigger('click')
+
+		expect(store.columns[1].width).toBe('220px')
+		expect(store.sortState.column).toBe(1)
+		await wrapper.setProps({ columns: store.columns })
+		expect((wrapper.find('th[data-colindex="1"]').element as HTMLElement).style.width).toBe('220px')
+		wrapper.unmount()
+	})
+
+	it('leaves the width alone when a header is clicked without being dragged', async () => {
+		const wrapper = mount(ATableHeader, {
+			props: { columns: store.columns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+		})
+		const spy = vi.spyOn(store, 'resizeColumn')
+		const cell = wrapper.find('th[data-colindex="1"]')
+		Object.defineProperty(cell.element, 'offsetWidth', { get: () => 150, configurable: true })
+
+		await cell.trigger('mousedown')
+		window.dispatchEvent(new MouseEvent('mouseup'))
+		await cell.trigger('click')
+
+		expect(spy).not.toHaveBeenCalled()
 	})
 })
