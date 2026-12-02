@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
 import { mount } from '@vue/test-utils'
 
 import ATableHeader from '../src/components/ATableHeader.vue'
+import headerSource from '../src/components/ATableHeader.vue?raw'
 import { createTableStore } from '../src/stores/table'
 import type { TableColumn } from '../src/types'
 
@@ -67,17 +68,11 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		})
 
 		const headerCells = wrapper.findAll('th')
-		// The label is the header's text without its (hidden) sort arrow
-		const label = (index: number) => {
-			const cell = headerCells[index]
-			const arrow = cell.find('.atable-sort-indicator')
-			return (arrow.exists() ? cell.text().replace(arrow.text(), '') : cell.text()).trim()
-		}
 		// Skip the first cell (zero column)
-		expect(label(1)).toBe('Column 1')
-		expect(label(2)).toBe('Column 2')
+		expect(headerCells[1].text()).toBe('Column 1')
+		expect(headerCells[2].text()).toBe('Column 2')
 		// Should generate letter for empty label
-		expect(label(3)).toBe('C')
+		expect(headerCells[3].text()).toBe('C')
 	})
 
 	it('should apply correct styles from store', () => {
@@ -398,97 +393,79 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		expect(spy).toHaveBeenCalledWith(0, 150)
 	})
 
-	it('shows the sorted column and its direction on its header', async () => {
+	it('keeps a width set on a header cell when sorting redraws the header', async () => {
 		const wrapper = mount(ATableHeader, {
 			props: { columns: mockColumns, store },
 			global: { directives: { 'resize-observer': mockVResizeObserver } },
 		})
-		const header = (colIndex: number) => wrapper.find(`th[data-colindex="${colIndex}"]`)
+		const cell = wrapper.find('th[data-colindex="1"]')
+		const element = cell.element as HTMLElement
+		// As the resize handle does when a column is dragged, or the table when it sizes pinned columns
+		element.style.width = '305px'
 
-		const shownIndicators = () => wrapper.findAll('.atable-sort-indicator:not(.atable-sort-indicator--hidden)')
+		await cell.trigger('click')
 
-		// Unsorted: no header is marked
-		expect(shownIndicators().length).toBe(0)
-		expect(wrapper.findAll('th[aria-sort]').length).toBe(0)
-
-		// First click: ascending
-		await header(1).trigger('click')
-		expect(header(1).attributes('aria-sort')).toBe('ascending')
-		expect(header(1).find('.atable-sort-indicator').attributes('data-direction')).toBe('asc')
-		expect(header(1).find('.atable-sort-indicator').attributes('aria-hidden')).toBe('true')
-		expect(header(0).attributes('aria-sort')).toBeUndefined()
-		expect(header(0).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
-
-		// Second click: descending
-		await header(1).trigger('click')
-		expect(header(1).attributes('aria-sort')).toBe('descending')
-		expect(header(1).find('.atable-sort-indicator').attributes('data-direction')).toBe('desc')
-
-		// Third click: back to the table's own order, nothing marked
-		await header(1).trigger('click')
-		expect(wrapper.findAll('th[aria-sort]').length).toBe(0)
-		expect(shownIndicators().length).toBe(0)
-
-		// Sorting another column moves the mark
-		await header(1).trigger('click')
-		await header(2).trigger('click')
-		expect(header(1).attributes('aria-sort')).toBeUndefined()
-		expect(header(2).attributes('aria-sort')).toBe('ascending')
+		expect(cell.attributes('aria-sort')).toBe('ascending')
+		expect(element.style.width).toBe('305px')
 	})
-	it('keeps room for the sort arrow on every sortable header, so sorting changes no width', async () => {
-		const columns = mockColumns.map((col, i) => Object.assign({}, col, { sortable: i !== 2 }))
+
+	it('shows the sorted column and its direction on its header', async () => {
+		const columns = mockColumns.map((column, index) => Object.assign({}, column, { sortable: index !== 2 }))
 		const wrapper = mount(ATableHeader, {
 			props: { columns, store },
 			global: { directives: { 'resize-observer': mockVResizeObserver } },
 		})
 		const header = (colIndex: number) => wrapper.find(`th[data-colindex="${colIndex}"]`)
+		const marked = () => wrapper.findAll('th[aria-sort], th[data-sort-direction]')
 
-		// Sortable headers hold a hidden arrow; a non-sortable one has none
-		expect(header(0).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
-		expect(header(1).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
+		// Sortable headers hold an arrow hidden from screen readers; a column that can't be sorted has none
+		expect(header(1).find('.atable-sort-indicator').attributes('aria-hidden')).toBe('true')
 		expect(header(2).find('.atable-sort-indicator').exists()).toBe(false)
 
+		// Unsorted: no header is marked
+		expect(marked().length).toBe(0)
+
+		// First click: ascending
+		await header(1).trigger('click')
+		expect(header(1).attributes('aria-sort')).toBe('ascending')
+		expect(header(1).attributes('data-sort-direction')).toBe('asc')
+		expect(marked().length).toBe(1)
+
+		// Second click: descending
+		await header(1).trigger('click')
+		expect(header(1).attributes('aria-sort')).toBe('descending')
+		expect(header(1).attributes('data-sort-direction')).toBe('desc')
+
+		// Third click: back to the table's own order, nothing marked
+		await header(1).trigger('click')
+		expect(marked().length).toBe(0)
+
+		// Sorting another column moves the mark
+		await header(1).trigger('click')
 		await header(0).trigger('click')
-		expect(header(0).find('.atable-sort-indicator').classes()).not.toContain('atable-sort-indicator--hidden')
-		expect(header(1).find('.atable-sort-indicator').classes()).toContain('atable-sort-indicator--hidden')
+		expect(header(1).attributes('aria-sort')).toBeUndefined()
+		expect(header(0).attributes('aria-sort')).toBe('ascending')
+		expect(marked().length).toBe(1)
 	})
 
-	it('keeps a dragged width when the header redraws on the sort its release triggers', async () => {
+	it('keeps the sorted column marked when the app replaces the columns while sorted', async () => {
 		const wrapper = mount(ATableHeader, {
-			props: { columns: store.columns, store },
+			props: { columns: mockColumns, store },
 			global: { directives: { 'resize-observer': mockVResizeObserver } },
-			attachTo: document.body,
 		})
-		const cell = wrapper.find('th[data-colindex="1"]')
-		let width = 150
-		Object.defineProperty(cell.element, 'offsetWidth', { get: () => width, configurable: true })
+		await wrapper.find('th[data-colindex="1"]').trigger('click')
 
-		// Press on the resize handle, drag it to 220px, let go
-		await cell.trigger('mousedown')
-		width = 220
-		window.dispatchEvent(new MouseEvent('mouseup'))
-		await cell.trigger('click')
+		// New names give the header new cells
+		await wrapper.setProps({
+			columns: mockColumns.map(column => Object.assign({}, column, { name: `${column.name}-renamed` })),
+		})
 
-		expect(store.columns[1].width).toBe('220px')
-		expect(store.sortState.column).toBe(1)
-		await wrapper.setProps({ columns: store.columns })
-		expect((wrapper.find('th[data-colindex="1"]').element as HTMLElement).style.width).toBe('220px')
-		wrapper.unmount()
+		expect(wrapper.find('th[data-colindex="1"]').attributes('aria-sort')).toBe('ascending')
+		expect(wrapper.find('th[data-colindex="1"]').attributes('data-sort-direction')).toBe('asc')
 	})
 
-	it('leaves the width alone when a header is clicked without being dragged', async () => {
-		const wrapper = mount(ATableHeader, {
-			props: { columns: store.columns, store },
-			global: { directives: { 'resize-observer': mockVResizeObserver } },
-		})
-		const spy = vi.spyOn(store, 'resizeColumn')
-		const cell = wrapper.find('th[data-colindex="1"]')
-		Object.defineProperty(cell.element, 'offsetWidth', { get: () => 150, configurable: true })
-
-		await cell.trigger('mousedown')
-		window.dispatchEvent(new MouseEvent('mouseup'))
-		await cell.trigger('click')
-
-		expect(spy).not.toHaveBeenCalled()
+	it('draws ▲ for an ascending sort and ▼ for a descending one', () => {
+		expect(headerSource).toMatch(/\[data-sort-direction='asc'\] \.atable-sort-indicator::before \{\s*content: '▲';/)
+		expect(headerSource).toMatch(/\[data-sort-direction='desc'\] \.atable-sort-indicator::before \{\s*content: '▼';/)
 	})
 })
