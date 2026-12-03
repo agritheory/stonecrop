@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.64.8
+
+### Patch Changes
+
+- 0801054: A sortable column's header takes focus with Tab and sorts with Enter or Space, the same as a click. A header that can't sort stays out of the tab order.
+- @stonecrop/schema@0.64.8
+  - @stonecrop/themes@0.64.8
+  - @stonecrop/utilities@0.64.8
+
 ## 0.64.7
 
 ### Patch Changes
