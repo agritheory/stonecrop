@@ -1,5 +1,16 @@
 # Change Log - @stonecrop/aform
 
+## 0.64.6
+
+### Patch Changes
+
+- 5c068c2: Source maps no longer list a Vue component's source twice, so they are smaller and map every line as before.
+- Updated dependencies [5c068c2]
+  - @stonecrop/atable@0.64.6
+  - @stonecrop/schema@0.64.6
+  - @stonecrop/themes@0.64.6
+  - @stonecrop/utilities@0.64.6
+
 ## 0.64.5
 
 ### Patch Changes

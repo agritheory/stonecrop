@@ -1,5 +1,11 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.64.6
+
+### Patch Changes
+
+- 5c068c2: Source maps no longer list a Vue component's source twice, so they are smaller and map every line as before.
+
 ## 0.64.5
 
 ## 0.64.4

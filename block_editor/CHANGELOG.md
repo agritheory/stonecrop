@@ -1,5 +1,12 @@
 # @stonecrop/block-editor
 
+## 0.64.6
+
+### Patch Changes
+
+- 5c068c2: Source maps no longer list a Vue component's source twice, so they are smaller and map every line as before.
+- @stonecrop/utilities@0.64.6
+
 ## 0.64.5
 
 ### Patch Changes

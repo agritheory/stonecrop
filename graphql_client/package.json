@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/graphql-client",
-	"version": "0.64.5",
+	"version": "0.64.6",
 	"description": "GraphQL client integration for Stonecrop",
 	"keywords": [
 		"client",
