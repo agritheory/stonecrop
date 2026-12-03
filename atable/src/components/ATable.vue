@@ -508,7 +508,15 @@ const addFirstRow = () => {
 	}
 }
 
+// Actions that place a row: on a sorted table they act in the order shown, so the shown order
+// becomes the rows' own order first (#601).
+const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
+
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
+	if (placingActions.has(actionType) && store.sortState.column !== null) {
+		rowIndex = store.applySortOrder(rowIndex)
+		rows.value = [...store.rows]
+	}
 	switch (actionType) {
 		case 'add': {
 			// Add a new row after the current row
@@ -552,17 +560,13 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			emit('row:move', { fromIndex: rowIndex, toIndex: -1 })
 			break
 		}
-		case 'moveUp': {
-			if (rowIndex > 0 && store.moveRow(rowIndex, rowIndex - 1)) {
-				rows.value = [...store.rows]
-				emit('row:move', { fromIndex: rowIndex, toIndex: rowIndex - 1 })
-			}
-			break
-		}
+		case 'moveUp':
 		case 'moveDown': {
-			if (rowIndex < store.rows.length - 1 && store.moveRow(rowIndex, rowIndex + 1)) {
+			// Past the row shown next to it, which a filter may set apart from it in the rows.
+			const toIndex = store.shownNeighbour(rowIndex, actionType === 'moveUp' ? -1 : 1)
+			if (toIndex >= 0 && store.moveRow(rowIndex, toIndex)) {
 				rows.value = [...store.rows]
-				emit('row:move', { fromIndex: rowIndex, toIndex: rowIndex + 1 })
+				emit('row:move', { fromIndex: rowIndex, toIndex })
 			}
 			break
 		}

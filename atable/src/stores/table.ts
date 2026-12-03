@@ -991,6 +991,50 @@ export const createTableStore = (initData: {
 			return true
 		}
 
+		/**
+		 * Make the order a sort shows the rows' own order, and clear the sort.
+		 *
+		 * A row action that places a row (insert, add, move) has to work in the order the rows are
+		 * shown, and a sort would carry the row straight off to wherever it sorts. So the shown
+		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
+		 * hides keep their places; the shown rows are reordered among the places they hold.
+		 * @param rowIndex - A row's index before the reorder
+		 * @returns That row's index after it (the same index when no sort is active)
+		 */
+		const applySortOrder = (rowIndex: number): number => {
+			if (sortState.value.column === null || !sortState.value.direction) return rowIndex
+
+			const shownOrder = filteredRows.value.map(row => row.originalIndex)
+			const slots = shownOrder.toSorted((a, b) => a - b)
+			// newIndexOf[old] = new: the nth shown row takes the nth of the places the shown rows hold.
+			const newIndexOf = rows.value.map((_, i) => i)
+			shownOrder.forEach((oldIndex, n) => (newIndexOf[oldIndex] = slots[n]))
+
+			const reordered: TableRow[] = [...rows.value]
+			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = rows.value[oldIndex]))
+
+			const remap = <T>(byIndex: Record<number, T>) =>
+				Object.fromEntries(Object.entries(byIndex).map(([key, value]) => [newIndexOf[Number(key)] ?? key, value]))
+
+			rows.value = reordered
+			rowModifications.value = remap(rowModifications.value)
+			rowExpandStates.value = remap(rowExpandStates.value)
+			sortState.value = { column: null, direction: null }
+
+			return newIndexOf[rowIndex] ?? rowIndex
+		}
+
+		/**
+		 * The index of the row shown next to a row, above (`-1`) or below (`1`) it, after any filter
+		 * and sort; `-1` when the row is shown first (or last) or isn't shown.
+		 */
+		const shownNeighbour = (rowIndex: number, step: -1 | 1): number => {
+			const shown = filteredRows.value
+			const position = shown.findIndex(row => row.originalIndex === rowIndex)
+			if (position < 0) return -1
+			return shown[position + step]?.originalIndex ?? -1
+		}
+
 		return {
 			// state
 			columns,
@@ -1021,6 +1065,7 @@ export const createTableStore = (initData: {
 
 			// actions
 			addRow,
+			applySortOrder,
 			clearFilter,
 			closeModal,
 			closeCellShell,
@@ -1050,6 +1095,7 @@ export const createTableStore = (initData: {
 			setCellData,
 			setCellText,
 			setFilter,
+			shownNeighbour,
 			sortByColumn,
 			toggleRowExpand,
 			unregisterConnectionHandle,
