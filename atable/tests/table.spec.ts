@@ -19,7 +19,6 @@ vi.mock('@vueuse/core', async importOriginal => ({
 		height: { value: 100 },
 	})),
 	useDebounceFn: vi.fn(fn => fn),
-	useMutationObserver: vi.fn(),
 	useResizeObserver: vi.fn(),
 	onClickOutside: vi.fn(),
 }))
@@ -1432,6 +1431,24 @@ describe('Pinned columns', { tags: ['component'] }, () => {
 		const rows = wrapper.findAll('tbody tr.atable-row')
 		expect(rows).toHaveLength(2)
 		const cells = pinnedCellsOf(rows[1].element)
+		expect(cells.length).toBeGreaterThan(1)
+		for (const cell of cells) expect(cell.style.left).not.toBe('')
+	})
+
+	it('places the pinned cells of a column pinned after the table shows', async () => {
+		const columns: TableColumn[] = [
+			{ name: 'id', label: 'ID', width: '100px' },
+			{ name: 'name', label: 'Name', width: '200px' },
+		]
+		const wrapper = mount(ATable, {
+			props: { rows: [{ id: 1, name: 'Alice' }], columns, config: { view: 'list' } },
+		})
+		expect(pinnedCellsOf(wrapper.find('tbody tr.atable-row').element)).toHaveLength(0)
+
+		wrapper.vm.store.columns[0].pinned = true
+		await flushPromises()
+
+		const cells = pinnedCellsOf(wrapper.find('tbody tr.atable-row').element)
 		expect(cells.length).toBeGreaterThan(1)
 		for (const cell of cells) expect(cell.style.left).not.toBe('')
 	})

@@ -388,37 +388,45 @@ const pinnedColumnCount = computed(() => {
 
 const assignStickyCellWidths = () => {
 	const table = tableRef.value
+	if (!table) return
+
+	// Every width is read before any style is written. Reading a width right after writing an offset makes
+	// the browser lay out the whole table again, once per row, which freezes a sort or filter of a few
+	// hundred rows.
 
 	// set header cell width to match sticky cells' width
-	const headerRow = table?.rows[0]
+	const headerRow = table.rows[0]
 	// The first data row, not the table's second row: that may be the filters row or the empty-state row,
 	// whose one cell spans the whole table. With no data row yet, the header keeps its own widths.
-	const firstDataRow = table?.querySelector<HTMLTableRowElement>('tbody tr.atable-row')
-	const headerCells = headerRow ? Array.from(headerRow.cells) : []
-	for (const [index, headerCell] of headerCells.entries()) {
+	const firstDataRow = table.querySelector<HTMLTableRowElement>('tbody tr.atable-row')
+	const headerWidths: [HTMLTableCellElement, number][] = []
+	for (const [index, headerCell] of Array.from(headerRow?.cells ?? []).entries()) {
 		const rowCell = firstDataRow?.cells[index]
-		if (rowCell) {
-			headerCell.style.width = `${rowCell.offsetWidth}px`
-		}
+		if (rowCell) headerWidths.push([headerCell, rowCell.offsetWidth])
 	}
 
 	// pin cells in row that are sticky
-	for (const row of table?.rows || []) {
+	const pinnedRows: { cell: HTMLTableCellElement; left: number }[][] = []
+	for (const row of table.rows) {
 		let totalWidth = 0
-		const pinnedCells: HTMLTableCellElement[] = []
-
-		for (const column of row.cells) {
-			if (column.classList.contains('sticky-column') || column.classList.contains('sticky-index')) {
-				column.style.left = `${totalWidth}px`
-				totalWidth += column.offsetWidth
-				pinnedCells.push(column)
+		const pinnedCells: { cell: HTMLTableCellElement; left: number }[] = []
+		for (const cell of row.cells) {
+			if (cell.classList.contains('sticky-column') || cell.classList.contains('sticky-index')) {
+				pinnedCells.push({ cell, left: totalWidth })
+				totalWidth += cell.offsetWidth
 			}
 		}
+		if (pinnedCells.length > 0) pinnedRows.push(pinnedCells)
+	}
 
-		if (pinnedCells.length > 0) {
-			const lastColumn = pinnedCells[pinnedCells.length - 1]
-			lastColumn.classList.add('sticky-column-edge')
+	for (const [headerCell, width] of headerWidths) {
+		headerCell.style.width = `${width}px`
+	}
+	for (const pinnedCells of pinnedRows) {
+		for (const { cell, left } of pinnedCells) {
+			cell.style.left = `${left}px`
 		}
+		pinnedCells[pinnedCells.length - 1].cell.classList.add('sticky-column-edge')
 	}
 }
 
