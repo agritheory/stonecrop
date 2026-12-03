@@ -32,9 +32,7 @@ const onSelect = (fruit: Fruit) => {
 <template>
 	<div class="stonecrop-demo">
 		<button type="button" @click="isOpen = true">Open Command Palette</button>
-		<p v-if="selected">
-			Selected: <strong>{{ selected }}</strong>
-		</p>
+		<p v-if="selected">Selected: <strong>{{ selected }}</strong></p>
 		<CommandPalette
 			:is-open="isOpen"
 			:search="search"

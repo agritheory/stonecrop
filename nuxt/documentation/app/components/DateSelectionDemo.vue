@@ -21,8 +21,7 @@ const handleTime = (data: { hours: number; minutes: number; seconds: number; mer
 	<div class="stonecrop-demo">
 		<ADateSelection :select-range="false" @get-date="handleDate" @get-time="handleTime" />
 		<p class="stonecrop-demo__state">
-			Selected date: <strong>{{ selectedDate }}</strong
-			><br />
+			Selected date: <strong>{{ selectedDate }}</strong><br />
 			Selected time: <strong>{{ selectedTime }}</strong>
 		</p>
 	</div>

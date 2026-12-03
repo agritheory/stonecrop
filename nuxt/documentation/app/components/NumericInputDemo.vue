@@ -8,9 +8,7 @@ const quantity = ref(42)
 <template>
 	<div class="stonecrop-demo">
 		<ANumericInput v-model="quantity" label="Quantity" uuid="numeric-input-demo" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ quantity }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ quantity }}</strong></p>
 	</div>
 </template>
 

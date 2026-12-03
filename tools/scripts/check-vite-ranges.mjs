@@ -4,9 +4,9 @@
 // satisfy, or when more than one Vite is installed.
 //
 // The `overrides` in pnpm-workspace.yaml give every package in the graph the catalog's `vite`, which
-// is Vite+'s core, whatever range that package asked for, and pnpm compares neither side: an
-// override replaces a dependency's range without checking it, and `peerDependencyRules.allowAny`
-// silences every peer range on Vite. A Nuxt that needs a newer Vite than our Vite+ bundles would
+// is Vite+'s core, whatever range that package asked for, and pnpm checks neither side reliably: an
+// override replaces a dependency's range without checking it, and a peer range is compared with the
+// core's own version, whose patch is Vite's times 1000 plus a build, and only warned about. A Nuxt that needs a newer Vite than our Vite+ bundles would
 // install cleanly and fail, or build wrong, only when it ran.
 //
 // Reads the graph from pnpm itself: `pnpm why` for which packages resolve `vite`, and each one's own

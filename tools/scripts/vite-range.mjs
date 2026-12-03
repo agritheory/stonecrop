@@ -6,7 +6,7 @@ import semver from 'semver'
 
 /**
  * The Vite inside the package `vite` resolves to. Plain Vite is its own version; Vite+'s core
- * carries Vite+'s version number and declares the Vite it bundles. Anything else throws, because
+ * carries a version of its own and declares the Vite it bundles. Anything else throws, because
  * no range can be checked against it.
  */
 export function bundledVite(manifest) {

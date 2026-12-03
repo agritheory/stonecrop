@@ -8,9 +8,7 @@ const accepted = ref(false)
 <template>
 	<div class="stonecrop-demo">
 		<ACheckbox v-model="accepted" label="Accept terms and conditions" uuid="checkbox-demo" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ accepted }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ accepted }}</strong></p>
 	</div>
 </template>
 

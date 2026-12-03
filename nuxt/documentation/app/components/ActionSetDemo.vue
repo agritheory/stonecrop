@@ -34,9 +34,7 @@ const routeAdapter = {
 	<div class="stonecrop-demo action-set-demo-frame">
 		<Desktop class="action-set-demo-desktop" :route-adapter="routeAdapter" :host-actions="hostActions">
 			<p class="action-set-demo-content">Document content. Expand the tile column and open Actions.</p>
-			<p v-if="lastAction" class="action-set-demo-result">
-				Last action: <strong>{{ lastAction }}</strong>
-			</p>
+			<p v-if="lastAction" class="action-set-demo-result">Last action: <strong>{{ lastAction }}</strong></p>
 		</Desktop>
 	</div>
 </template>

@@ -45,9 +45,7 @@ const total = ref({
 			label="Total but with more words to break the placement"
 			uuid="currency-demo"
 			:options="currencyOptions" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ total }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ total }}</strong></p>
 	</div>
 </template>
 

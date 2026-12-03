@@ -14,9 +14,7 @@
 		<template v-else>
 			<template v-if="files">
 				<div class="aform_file-attach-feedback">
-					<p>
-						You have selected: <b>{{ fileLengthText }}</b>
-					</p>
+					<p>You have selected: <b>{{ fileLengthText }}</b></p>
 					<li v-for="file of files" :key="file.name">
 						{{ file.name }}
 					</li>

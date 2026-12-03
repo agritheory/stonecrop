@@ -8,9 +8,7 @@ const duration = ref<string | null>(null)
 <template>
 	<div class="stonecrop-demo">
 		<ADuration v-model="duration" label="Task Duration" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ duration }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ duration }}</strong></p>
 	</div>
 </template>
 

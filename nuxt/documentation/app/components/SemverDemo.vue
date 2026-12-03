@@ -8,9 +8,7 @@ const version = ref<string | null>('1.2.3-pre.1')
 <template>
 	<div class="stonecrop-demo">
 		<ASemverInput v-model="version" label="Version" uuid="semver-demo" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ version }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ version }}</strong></p>
 	</div>
 </template>
 

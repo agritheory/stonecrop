@@ -149,7 +149,7 @@ function collectComponents(packageDir) {
 
 	// Required, or vue-component-meta resolves the type of a prop declared in TypeScript to `any`.
 	const { createChecker } = require('vue-component-meta')
-	const checker = createChecker(tsconfig, { forceUseTs: true, printer: { newLine: 1 } })
+	const checker = createChecker(tsconfig, { forceUseTs: true, printer: { newLine: ts.NewLineKind.LineFeed } })
 
 	const components = []
 	for (const [name, file] of exportedComponents) {
