@@ -44,10 +44,11 @@ Always build through `pnpm run build`, never `vp run -r build` directly. `dev:pr
 
 `pnpm install` runs `vp config`, which installs the Vite+ hook dispatcher from `.vite-hooks/`. On every commit the hook runs, in order:
 
-1. `node --run format`: formats the whole tree (not just staged files), then stages the result
-2. `node --run check:deps`: dependency range checks, including that every package depending on Vite accepts the Vite inside Vite+
-3. `node --run build`: full workspace build; stages regenerated `nuxt/documentation/content/reference/`
-4. `node --run lint`: oxlint after declarations exist
+1. `pnpm install --frozen-lockfile --prefer-offline --ignore-scripts`: installs whatever a pull changed, so the steps below run the tools the lockfile names; it refuses the commit while a `package.json` disagrees with the lockfile
+2. `node --run format`: formats the whole tree (not just staged files), then stages the result
+3. `node --run check:deps`: dependency range checks, including that every package depending on Vite accepts the Vite inside Vite+
+4. `node --run build`: full workspace build; stages regenerated `nuxt/documentation/content/reference/`
+5. `node --run lint`: oxlint after declarations exist
 
 Each step prints `ok` or dumps its log on failure. CI sets `VP_GIT_HOOKS=0` so automated commits skip the dispatcher; locally, set the same variable to commit without running the hook.
 

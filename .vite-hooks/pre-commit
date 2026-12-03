@@ -21,6 +21,11 @@ step() {
 	fi
 }
 
+# Every step below runs tools from node_modules, so a checkout that pulled a dependency change
+# without reinstalling would format with the old formatter and stage the result. `--ignore-scripts`
+# skips `prepare`, whose `vp config` rewrites the hook launcher this script is running from.
+step 'dependencies' pnpm install --frozen-lockfile --prefer-offline --ignore-scripts
+
 # Format all files, not just staged ones, so the tree never drifts from CI. Oxfmt also sorts
 # package.json, which is why there is no separate sort step: running one alongside it would mean
 # two tools with incompatible orderings undoing each other on every commit.
