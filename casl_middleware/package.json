@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/casl-middleware",
-	"version": "0.64.6",
+	"version": "0.64.7",
 	"description": "CASL authorization middleware for GraphQL servers",
 	"keywords": [
 		"authorization",

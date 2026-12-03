@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.64.7
+
 ## 0.64.6
 
 ### Patch Changes
