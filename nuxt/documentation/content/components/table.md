@@ -158,7 +158,7 @@ Live line items with the same field components are on playground orders — open
 
 ## Filtering & Sorting
 
-Clicking a column's header sorts by it: ascending, then descending, then back to the table's own order (`sortable: false` turns this off). The sorted column's header shows an arrow for the direction (▲ ascending, ▼ descending) and carries `aria-sort`. Setting `filterable` adds a filter control. `filterType` picks the control: `'text'` for free-text matching, `'select'` for a dropdown (supply `filterOptions`, or omit them to auto-derive from the column's data), or `'dateRange'` for a date span.
+Clicking a column's header sorts by it: ascending, then descending, then back to the table's own order (`sortable: false` turns this off). From the keyboard, Tab stops on each sortable header, and Enter or Space sorts by it the same way; a header with `sortable: false` is left out of the tab order. The sorted column's header shows an arrow for the direction (▲ ascending, ▼ descending) and carries `aria-sort`. Setting `filterable` adds a filter control. `filterType` picks the control: `'text'` for free-text matching, `'select'` for a dropdown (supply `filterOptions`, or omit them to auto-derive from the column's data), or `'dateRange'` for a date span.
 
 ::demo-panel
 :::client-only

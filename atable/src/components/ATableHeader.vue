@@ -23,10 +23,11 @@
 				:key="column.name"
 				v-resize-observer="onResize"
 				:data-colindex="colKey"
-				tabindex="-1"
+				:tabindex="column.sortable === false ? -1 : 0"
 				:style="store.getHeaderCellStyle(column)"
 				:class="`${column.pinned ? 'sticky-column' : ''} ${column.sortable === false ? '' : 'cursor-pointer'}`"
-				@click="column.sortable !== false ? handleSort(colKey) : undefined">
+				@click="column.sortable !== false ? handleSort(colKey) : undefined"
+				@keydown.enter.space.prevent="column.sortable !== false ? handleSort(colKey) : undefined">
 				<slot>{{ column.label || String.fromCharCode(colKey + 97).toUpperCase() }}</slot>
 				<span v-if="column.sortable !== false" class="atable-sort-indicator" aria-hidden="true" />
 			</th>
@@ -164,6 +165,11 @@ th {
 
 .atable-header-row th[data-sort-direction='desc'] .atable-sort-indicator::before {
 	content: '▼';
+}
+
+.atable-header-row th:focus-visible {
+	outline: 2px solid var(--sc-focus-cell-outline);
+	outline-offset: -2px;
 }
 
 .atable-filters-row th {

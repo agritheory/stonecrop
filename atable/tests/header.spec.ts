@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { describe, it, expect, beforeEach, vi } from 'vite-plus/test'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 
 import ATableHeader from '../src/components/ATableHeader.vue'
 import headerSource from '../src/components/ATableHeader.vue?raw'
@@ -276,6 +276,63 @@ describe('ATableHeader component', { tags: ['component'] }, () => {
 		const headerCells = wrapper.findAll('th')
 
 		await headerCells[1].trigger('click')
+		expect(spy).not.toHaveBeenCalled()
+	})
+
+	it('lets a keyboard user reach a sortable header and sort it with Enter or Space', async () => {
+		const sortableColumns = mockColumns.map(col => ({ ...col, sortable: true }))
+
+		const wrapper = mount(ATableHeader, {
+			props: { columns: sortableColumns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+		})
+
+		const spy = vi.spyOn(store, 'sortByColumn')
+		const headerCells = wrapper.findAll('th')
+
+		expect(headerCells[1].attributes('tabindex')).toBe('0')
+
+		await headerCells[1].trigger('keydown', { key: 'Enter' })
+		expect(spy).toHaveBeenCalledWith(0)
+
+		await headerCells[2].trigger('keydown', { key: ' ' })
+		expect(spy).toHaveBeenCalledWith(1)
+	})
+
+	it('says which way a header sorted from the keyboard is sorted', async () => {
+		const sortableColumns = mockColumns.map(col => ({ ...col, sortable: true }))
+
+		const wrapper = mount(ATableHeader, {
+			props: { columns: sortableColumns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+		})
+
+		const headerCells = () => wrapper.findAll('th')
+
+		await headerCells()[1].trigger('keydown', { key: 'Enter' })
+		await flushPromises()
+		expect(headerCells()[1].attributes('aria-sort')).toBe('ascending')
+
+		await headerCells()[1].trigger('keydown', { key: 'Enter' })
+		await flushPromises()
+		expect(headerCells()[1].attributes('aria-sort')).toBe('descending')
+	})
+
+	it('keeps a header that cannot sort out of the tab order', async () => {
+		const nonSortableColumns = mockColumns.map(col => ({ ...col, sortable: false }))
+
+		const wrapper = mount(ATableHeader, {
+			props: { columns: nonSortableColumns, store },
+			global: { directives: { 'resize-observer': mockVResizeObserver } },
+		})
+
+		const spy = vi.spyOn(store, 'sortByColumn')
+		const headerCells = wrapper.findAll('th')
+
+		expect(headerCells[1].attributes('tabindex')).toBe('-1')
+		expect(headerCells[1].attributes('aria-sort')).toBeUndefined()
+
+		await headerCells[1].trigger('keydown', { key: 'Enter' })
 		expect(spy).not.toHaveBeenCalled()
 	})
 
