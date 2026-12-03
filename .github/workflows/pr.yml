@@ -153,7 +153,7 @@ jobs:
       - name: Documentation Content
         run: pnpm --filter @stonecrop/nuxt --fail-if-no-match run check:documentation
 
-      # Type-aware oxlint (oxlint-tsgolint) requires compiled .d.ts files from dependency packages
+      # Type-aware oxlint requires compiled .d.ts files from dependency packages
       # to exist before lint runs; without this build step, unresolvable imports appear as
       # "error typed" and trigger false positives.
       #

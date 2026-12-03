@@ -24,9 +24,7 @@ const handleTime = (data: TimePayload) => {
 <template>
 	<div class="stonecrop-demo">
 		<ADateTimeInput :default-hours="9" :default-minutes="30" use-seconds @get-time="handleTime" />
-		<p class="stonecrop-demo__state">
-			<code>get-time</code> payload: <strong>{{ time }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>get-time</code> payload: <strong>{{ time }}</strong></p>
 	</div>
 </template>
 

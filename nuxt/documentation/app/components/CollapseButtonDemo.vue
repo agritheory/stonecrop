@@ -18,9 +18,7 @@ function toggle() {
 			<span>Billing Address</span>
 			<CollapseButton :collapsed="collapsed" />
 		</div>
-		<p class="stonecrop-demo__state">
-			<code>collapsed</code> value: <strong>{{ collapsed }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>collapsed</code> value: <strong>{{ collapsed }}</strong></p>
 	</div>
 </template>
 

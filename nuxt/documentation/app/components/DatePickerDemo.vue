@@ -10,9 +10,7 @@ const selected = ref<string>()
 <template>
 	<div class="stonecrop-demo">
 		<ADatePicker v-model="selected" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ selected }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ selected }}</strong></p>
 	</div>
 </template>
 

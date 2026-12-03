@@ -53,9 +53,9 @@ function nuxtApps(configUrl: string): string[] {
  * the app set is derived rather than listed: an app missing from the exclusions never caches, and
  * a build that silently stopped caching looks exactly like one that works.
  *
- * `.nuxt` is deliberately not in `cache.output`. Vite+ reports a removed generated directory as a miss
- * and re-runs the command, so declaring it would only snapshot the tree into the cache to restore
- * something the command rebuilds anyway.
+ * No `output`: automatic tracking restores what each step wrote, `.nuxt` included. A step whose `.nuxt`
+ * is missing still hits the cache, so `output: ['dist/**']` replayed `nuxt-module-build prepare`
+ * without the `.nuxt/tsconfig.json` that `nuxt-module-build build` extends.
  *
  * Not `dev:prepare`: its `--stub` build makes `dist/runtime` a symlink into `src/runtime`, and each
  * step here is cached on its own, so a build step replayed after a fresh stub wrote its compiled
@@ -74,9 +74,7 @@ export function nuxtModuleBuildTask(configUrl: string): NonNullable<UserConfig['
 			].join(' && '),
 			cache: {
 				// jiti caches under `node_modules/.cache`, which a checkout lacks, so tracked, every fresh CI
-				// run missed `nuxt-module-build prepare` on the folder the last run created. `nuxi prepare`
-				// still misses there: Nuxt writes `<app>/node_modules/.cache/nuxt`, which creates the app's
-				// `node_modules`, and excluding `<app>/node_modules` did not stop the app folder's miss.
+				// run missed `nuxt-module-build prepare` on the folder the last run created.
 				input: [
 					{ auto: true },
 					{ pattern: 'tools/vite/**', base: 'workspace' },
@@ -85,7 +83,6 @@ export function nuxtModuleBuildTask(configUrl: string): NonNullable<UserConfig['
 					'!node_modules/.cache/**',
 					...generatedTrees.map(tree => `!${tree}`),
 				],
-				output: ['dist/**'],
 			},
 		},
 	}

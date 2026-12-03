@@ -8,9 +8,7 @@ const notes = ref('')
 <template>
 	<div class="stonecrop-demo">
 		<ATextboxInput v-model="notes" label="Notes" uuid="textbox-input-demo" :rows="4" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ notes }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ notes }}</strong></p>
 	</div>
 </template>
 

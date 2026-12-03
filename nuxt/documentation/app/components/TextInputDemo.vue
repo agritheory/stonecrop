@@ -8,9 +8,7 @@ const name = ref('')
 <template>
 	<div class="stonecrop-demo">
 		<ATextInput v-model="name" label="Full name" uuid="text-input-demo" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ name }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ name }}</strong></p>
 	</div>
 </template>
 

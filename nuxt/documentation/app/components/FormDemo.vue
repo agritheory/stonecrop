@@ -70,9 +70,7 @@ const data = ref({
 <template>
 	<div class="stonecrop-demo">
 		<AForm v-model:data="data" :schema="schema" />
-		<p class="stonecrop-demo__state">
-			<code>v-model:data</code> value: <strong>{{ data }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model:data</code> value: <strong>{{ data }}</strong></p>
 	</div>
 </template>
 

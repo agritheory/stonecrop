@@ -23,9 +23,7 @@ const item = ref({
 <template>
 	<div class="stonecrop-demo">
 		<AQuantityInput v-model="item" label="Quantity" uuid="quantity-input-demo" :options="quantityOptions" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ item }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ item }}</strong></p>
 	</div>
 </template>
 

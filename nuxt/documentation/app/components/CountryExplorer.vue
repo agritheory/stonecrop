@@ -36,9 +36,7 @@ const countryName = computed(() => String(countryRecord.value?.name ?? countryCo
 
 <template>
 	<div class="country-explorer" :style="$attrs.style">
-		<p class="country-explorer-lead">
-			<strong>{{ countryName }}</strong> ({{ countryCode }}) — {{ view }} view
-		</p>
+		<p class="country-explorer-lead"><strong>{{ countryName }}</strong> ({{ countryCode }}) — {{ view }} view</p>
 		<p class="country-explorer-hint">
 			View controls teleport into <code>{{ SHEET_NAV_TOOLBAR_SELECTOR }}</code> in the SheetNav footer.
 		</p>

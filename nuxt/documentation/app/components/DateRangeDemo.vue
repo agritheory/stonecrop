@@ -8,9 +8,7 @@ const reportingPeriod = ref({ start_date: null, end_date: null })
 <template>
 	<div class="stonecrop-demo">
 		<ADateRange v-model="reportingPeriod" label="Reporting Period" uuid="date-range-demo" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ reportingPeriod }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ reportingPeriod }}</strong></p>
 	</div>
 </template>
 

@@ -8,9 +8,7 @@ const deliveryDate = ref('2026-08-05')
 <template>
 	<div class="stonecrop-demo">
 		<ADate v-model="deliveryDate" label="Delivery Date" uuid="date-demo" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ deliveryDate }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ deliveryDate }}</strong></p>
 	</div>
 </template>
 

@@ -28,9 +28,7 @@ const territory = ref<AFormLinkValue>({ id: 'TERR-001', displayText: 'North Amer
 			doctype="territory"
 			uuid="form-link-demo"
 			:filter-function="filterFunction" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ territory }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ territory }}</strong></p>
 	</div>
 </template>
 

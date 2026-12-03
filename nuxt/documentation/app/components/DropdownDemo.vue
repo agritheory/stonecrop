@@ -9,9 +9,7 @@ const fruit = ref('Orange')
 <template>
 	<div class="stonecrop-demo">
 		<ADropdown v-model="fruit" :options="fruits" label="Fruit" mode="edit" />
-		<p class="stonecrop-demo__state">
-			<code>v-model</code> value: <strong>{{ fruit }}</strong>
-		</p>
+		<p class="stonecrop-demo__state"><code>v-model</code> value: <strong>{{ fruit }}</strong></p>
 	</div>
 </template>
 

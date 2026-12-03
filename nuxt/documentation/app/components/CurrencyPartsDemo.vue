@@ -41,9 +41,7 @@ const record = ref({ netTotal: 1000, grandTotal: 1080, currencyCode: CURRENCIES[
 <template>
 	<div class="stonecrop-demo">
 		<AForm v-model:data="record" :schema="schema" />
-		<p class="stonecrop-demo__state">
-			Record: <strong>{{ record }}</strong>
-		</p>
+		<p class="stonecrop-demo__state">Record: <strong>{{ record }}</strong></p>
 	</div>
 </template>
 

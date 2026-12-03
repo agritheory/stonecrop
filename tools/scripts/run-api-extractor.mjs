@@ -15,15 +15,13 @@
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { stripVTControlCharacters } from 'node:util'
 
 const NOISE = [
 	/^api-extractor \d+\.\d+\.\d+\s+- https:\/\/api-extractor\.com\/$/,
 	/^Analysis will use the bundled TypeScript version \d+\.\d+\.\d+$/,
 	/^API Extractor completed successfully$/,
 ]
-
-// api-extractor colours the banner, so the pattern has to see the text without escape codes.
-const decolour = line => line.replace(/\[[0-9;]*m/g, '')
 
 // Resolved from the calling package rather than taken off PATH, so the wrapper behaves the same
 // run by hand as it does under a task runner that has put node_modules/.bin there.
@@ -48,7 +46,8 @@ const keep = stream =>
 		.split('\n')
 		.filter(line => {
 			if (failed) return true
-			const plain = decolour(line).trim()
+			// api-extractor colours the banner, so the patterns have to see the text without escape codes.
+			const plain = stripVTControlCharacters(line).trim()
 			return plain !== '' && !NOISE.some(pattern => pattern.test(plain))
 		})
 		.join('\n')

@@ -26,9 +26,7 @@ function onFailed(error: unknown) {
 			:authenticate="authenticate"
 			@login-success="lastEvent = 'Signed in'"
 			@login-failed="onFailed" />
-		<p v-if="lastEvent" class="stonecrop-demo__state">
-			Last emit: <strong>{{ lastEvent }}</strong>
-		</p>
+		<p v-if="lastEvent" class="stonecrop-demo__state">Last emit: <strong>{{ lastEvent }}</strong></p>
 		<p class="stonecrop-demo__hint">Password <code>password</code> succeeds; anything else fails.</p>
 	</div>
 </template>
