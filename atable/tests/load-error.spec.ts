@@ -11,7 +11,6 @@ vi.mock('@vueuse/core', async importOriginal => ({
 		height: { value: 100 },
 	})),
 	useDebounceFn: vi.fn(fn => fn),
-	useMutationObserver: vi.fn(),
 	useResizeObserver: vi.fn(),
 	onClickOutside: vi.fn(),
 }))
