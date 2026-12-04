@@ -120,16 +120,18 @@ export default defineNuxtConfig({
 		host: 'localhost',
 	},
 
+	prerender: {
+		routes: contentRoutes(),
+	},
+
+	routeRules: {
+		'/playground/**': { ssr: true, prerender: false },
+		'/docbuilder/**': { ssr: true, prerender: false },
+		'/graphql/**': { ssr: true, prerender: false },
+		'/api/_stonecrop/**': { ssr: true, prerender: false },
+	},
+
 	nitro: {
-		prerender: {
-			routes: contentRoutes(),
-		},
-		routeRules: {
-			'/playground/**': { ssr: true, prerender: false },
-			'/docbuilder/**': { ssr: true, prerender: false },
-			'/graphql/**': { ssr: true, prerender: false },
-			'/api/_stonecrop/**': { ssr: true, prerender: false },
-		},
 		storage: {
 			cache: {
 				driver: 'memory',
