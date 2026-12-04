@@ -7,5 +7,5 @@
 	//
 	// Requires `dev:prepare:documentation` to have generated `documentation/.nuxt` first, as `test:types` already does.
 	"extends": "./documentation/.nuxt/tsconfig.json",
-	"include": ["src/runtime/**/*.vue"]
+	"include": ["src/runtime/**/*.vue", "documentation/.nuxt/nuxt.d.ts"]
 }

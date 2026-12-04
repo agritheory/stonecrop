@@ -14,7 +14,7 @@ This project has the following system dependencies:
 
 - [`pnpm`](https://pnpm.io/) (using yarn or npm will break packages). The version is pinned in the root
   `package.json`, so `corepack enable` is enough to get the right one.
-- Node 24 or newer ([installation instructions](https://nodejs.org/en/download/package-manager))
+- Node 24.15 or newer ([installation instructions](https://nodejs.org/en/download/package-manager))
 
 ```bash
 git clone stonecrop
