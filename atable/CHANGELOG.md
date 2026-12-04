@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.64.9
+
+### Patch Changes
+
+- 3b604a7: Sorting a tree table keeps each row under its parent and sorts rows among their siblings, instead of sorting every row as one flat list.
+- @stonecrop/schema@0.64.9
+  - @stonecrop/themes@0.64.9
+  - @stonecrop/utilities@0.64.9
+
 ## 0.64.8
 
 ### Patch Changes
