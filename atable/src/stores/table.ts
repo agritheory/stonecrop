@@ -467,7 +467,7 @@ export const createTableStore = (initData: {
 					}
 				}
 
-				filtered = isTreeView.value ? sortTree(filtered, compare) : filtered.sort(compare)
+				filtered = isTreeView.value ? sortTree(filtered, compare) : filtered.toSorted(compare)
 			}
 
 			return filtered
