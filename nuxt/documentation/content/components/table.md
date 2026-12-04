@@ -206,7 +206,7 @@ const columns = ref<TableColumn[]>([
 
 ## Tree View
 
-`config.view: 'tree'` reads each row's `parent` field — the array index of its parent row, or `null` for a root row — and renders it as a collapsible hierarchy. `config.defaultTreeExpansion` controls the initial expansion state (`'root'`, `'branch'`, or `'leaf'`).
+`config.view: 'tree'` reads each row's `parent` field — the array index of its parent row, or `null` for a root row — and renders it as a collapsible hierarchy. `config.defaultTreeExpansion` controls the initial expansion state (`'root'`, `'branch'`, or `'leaf'`). Sorting a tree by a column keeps each row under its parent and sorts rows among their siblings.
 
 ::demo-panel
 :::client-only

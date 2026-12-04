@@ -180,6 +180,49 @@ export function getIndent(colIndex: number, indentLevel?: number): string {
 }
 
 /**
+ * Sort tree rows among their siblings, keeping every row directly under its parent. Rows are grouped by
+ * `parent` (an original row index), each group is sorted with `compare`, and the tree is walked depth-first.
+ * A row whose parent isn't among `rows` (e.g. filtered out) is treated as a root.
+ * @internal
+ */
+function sortTree<T extends TableRow & { originalIndex: number }>(rows: T[], compare: (a: T, b: T) => number): T[] {
+	const present = new Set(rows.map(row => row.originalIndex))
+
+	const children = new Map<number, T[]>()
+	const roots: T[] = []
+	for (const row of rows) {
+		const parent = row.parent
+		if (parent === null || parent === undefined || !present.has(parent)) {
+			roots.push(row)
+		} else {
+			const siblings = children.get(parent)
+			if (siblings) siblings.push(row)
+			else children.set(parent, [row])
+		}
+	}
+
+	const sorted: T[] = []
+	const visited = new Set<number>()
+	const visit = (siblings: T[]) => {
+		for (const row of siblings.toSorted(compare)) {
+			if (visited.has(row.originalIndex)) continue
+			visited.add(row.originalIndex)
+			sorted.push(row)
+			const rowChildren = children.get(row.originalIndex)
+			if (rowChildren) visit(rowChildren)
+		}
+	}
+	visit(roots)
+
+	// Rows caught in a parent cycle are never reached from a root; keep them rather than drop them.
+	if (sorted.length < rows.length) {
+		visit(rows.filter(row => !visited.has(row.originalIndex)))
+	}
+
+	return sorted
+}
+
+/**
  * Create a table store
  * @param initData - Initial data for the table store
  * @returns table store instance
@@ -398,7 +441,7 @@ export const createTableStore = (initData: {
 				const column = columns.value[sortState.value.column]
 				const direction = sortState.value.direction
 
-				filtered.sort((a, b) => {
+				const compare = (a: TableRow, b: TableRow) => {
 					let aVal = comparableValue(a[column.name], column)
 					let bVal = comparableValue(b[column.name], column)
 
@@ -422,7 +465,9 @@ export const createTableStore = (initData: {
 						const bStr = String(bVal).toLowerCase()
 						return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
 					}
-				})
+				}
+
+				filtered = isTreeView.value ? sortTree(filtered, compare) : filtered.toSorted(compare)
 			}
 
 			return filtered
