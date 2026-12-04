@@ -1,5 +1,12 @@
 # Change Log - @stonecrop/node-editor
 
+## 0.64.10
+
+### Patch Changes
+
+- df38db5: Nodes in `NodeEditor` and `StateEditor` declare the label types they accept, so Vue warns in development when a label is, for example, a number.
+- @stonecrop/schema@0.64.10
+
 ## 0.64.9
 
 ### Patch Changes

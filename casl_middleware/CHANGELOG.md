@@ -1,5 +1,11 @@
 # Change Log - @stonecrop/casl-middleware
 
+## 0.64.10
+
+### Patch Changes
+
+- df38db5: The graphql code bundled into casl-middleware comes from graphql 16.15.0 in place of 16.14.2.
+
 ## 0.64.9
 
 ## 0.64.8
