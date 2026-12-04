@@ -1228,6 +1228,7 @@ createTableStore: (initData: {
     zeroColumn: import("vue").ComputedRef<boolean>;
     linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
     addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+    applySortOrder: (rowIndex: number) => number;
     clearFilter: (colIndex: number) => void;
     closeModal: (event: MouseEvent) => void;
     closeCellShell: () => void;
@@ -1286,6 +1287,7 @@ createTableStore: (initData: {
     setCellData: (colIndex: number, rowIndex: number, value: any) => void;
     setCellText: (colIndex: number, rowIndex: number, value: string) => void;
     setFilter: (colIndex: number, filter: FilterState) => void;
+    shownNeighbour: (rowIndex: number, step: -1 | 1) => number;
     sortByColumn: (colIndex: number) => void;
     toggleRowExpand: (rowIndex: number) => void;
     unregisterConnectionHandle: (handleId: string) => void;
@@ -2132,6 +2134,7 @@ createTableStore: (initData: {
     zeroColumn: import("vue").ComputedRef<boolean>;
     linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
     addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+    applySortOrder: (rowIndex: number) => number;
     clearFilter: (colIndex: number) => void;
     closeModal: (event: MouseEvent) => void;
     closeCellShell: () => void;
@@ -2190,6 +2193,7 @@ createTableStore: (initData: {
     setCellData: (colIndex: number, rowIndex: number, value: any) => void;
     setCellText: (colIndex: number, rowIndex: number, value: string) => void;
     setFilter: (colIndex: number, filter: FilterState) => void;
+    shownNeighbour: (rowIndex: number, step: -1 | 1) => number;
     sortByColumn: (colIndex: number) => void;
     toggleRowExpand: (rowIndex: number) => void;
     unregisterConnectionHandle: (handleId: string) => void;
@@ -3036,6 +3040,7 @@ createTableStore: (initData: {
     zeroColumn: import("vue").ComputedRef<boolean>;
     linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
     addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+    applySortOrder: (rowIndex: number) => number;
     clearFilter: (colIndex: number) => void;
     closeModal: (event: MouseEvent) => void;
     closeCellShell: () => void;
@@ -3094,13 +3099,14 @@ createTableStore: (initData: {
     setCellData: (colIndex: number, rowIndex: number, value: any) => void;
     setCellText: (colIndex: number, rowIndex: number, value: string) => void;
     setFilter: (colIndex: number, filter: FilterState) => void;
+    shownNeighbour: (rowIndex: number, step: -1 | 1) => number;
     sortByColumn: (colIndex: number) => void;
     toggleRowExpand: (rowIndex: number) => void;
     unregisterConnectionHandle: (handleId: string) => void;
     unregisterGanttBar: (barId: string) => void;
     updateGanttBar: (event: GanttDragEvent) => void;
     updateRows: (newRows: TableRow[]) => void;
-}, "addRow" | "clearFilter" | "closeModal" | "closeCellShell" | "closeOverlays" | "createConnection" | "deleteConnection" | "deleteRow" | "duplicateRow" | "getCellData" | "getCellDisplayValue" | "getConnectionsForBar" | "getFormattedValue" | "getHandlesForBar" | "getHeaderCellStyle" | "getRowExpandSymbol" | "insertRowAbove" | "insertRowBelow" | "isRowGantt" | "openCellShell" | "openTuplePicker" | "closeTuplePicker" | "isRowVisible" | "moveRow" | "registerConnectionHandle" | "registerGanttBar" | "resizeColumn" | "setCellData" | "setCellText" | "setFilter" | "sortByColumn" | "toggleRowExpand" | "unregisterConnectionHandle" | "unregisterGanttBar" | "updateGanttBar" | "updateRows">>
+}, "addRow" | "applySortOrder" | "clearFilter" | "closeModal" | "closeCellShell" | "closeOverlays" | "createConnection" | "deleteConnection" | "deleteRow" | "duplicateRow" | "getCellData" | "getCellDisplayValue" | "getConnectionsForBar" | "getFormattedValue" | "getHandlesForBar" | "getHeaderCellStyle" | "getRowExpandSymbol" | "insertRowAbove" | "insertRowBelow" | "isRowGantt" | "openCellShell" | "openTuplePicker" | "closeTuplePicker" | "isRowVisible" | "moveRow" | "registerConnectionHandle" | "registerGanttBar" | "resizeColumn" | "setCellData" | "setCellText" | "setFilter" | "shownNeighbour" | "sortByColumn" | "toggleRowExpand" | "unregisterConnectionHandle" | "unregisterGanttBar" | "updateGanttBar" | "updateRows">>
 ```
 
 **Parameters:**

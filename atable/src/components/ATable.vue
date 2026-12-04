@@ -509,11 +509,12 @@ const addFirstRow = () => {
 }
 
 // Actions that place a row: on a sorted table they act in the order shown, so the shown order
-// becomes the rows' own order first (#601).
+// becomes the rows' own order first (#601). Not on tree or Gantt tables, whose parents and arrows
+// point at rows by their places.
 const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
-	if (placingActions.has(actionType) && store.sortState.column !== null) {
+	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
 		rowIndex = store.applySortOrder(rowIndex)
 		rows.value = [...store.rows]
 	}
