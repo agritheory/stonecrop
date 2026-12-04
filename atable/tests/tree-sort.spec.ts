@@ -76,6 +76,32 @@ describe('Sorting a tree table', { tags: ['component'] }, () => {
 		expect(order(store)).toEqual(rows.map(row => row.account))
 	})
 
+	it('sorts a tree-gantt table the same way', () => {
+		const store = createTableStore({ columns, rows, config: { view: 'tree-gantt' } })
+
+		store.sortByColumn(0)
+		expect(order(store)).toEqual([
+			'Assets',
+			'Current Assets',
+			'Accounts Receivable',
+			'Cash',
+			'Fixed Assets',
+			'Liabilities',
+			'Bank Loan',
+		])
+	})
+
+	it('sorts only the rows a filter shows, keeping the ones whose parent it hides', () => {
+		const store = createTableStore({ columns, rows, config: { view: 'tree' } })
+
+		// Shows Accounts Receivable, whose parent Current Assets the filter hides, and Liabilities with Bank Loan.
+		store.setFilter(0, { value: 'l' })
+		store.sortByColumn(0)
+		const sorted = order(store)
+		expect(sorted.toSorted((a, b) => a.localeCompare(b))).toEqual(['Accounts Receivable', 'Bank Loan', 'Liabilities'])
+		expect(sorted.indexOf('Bank Loan')).toBe(sorted.indexOf('Liabilities') + 1)
+	})
+
 	it('still sorts a list table as one flat list', () => {
 		const store = createTableStore({ columns, rows, config: { view: 'list' } })
 
