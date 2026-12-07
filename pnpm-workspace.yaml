@@ -89,7 +89,9 @@ catalog:
 
 # Every Vite and Vitest in the graph resolves to the catalog's, including the ones other packages
 # depend on (Nuxt's builder, `@vitejs/plugin-vue`, `@nuxt/test-utils`), so vite-plus's toolchain is
-# the only one installed. Keyed `@*` so the override replaces version ranges only: a bare key would
+# the only one installed. `@types/node` is pinned for the same reason: both take it as a peer, and
+# pnpm gives a package that doesn't list it the newest one installed, so a second `@types/node`
+# installs a second Vitest. Keyed `@*` so the override replaces version ranges only: a bare key would
 # also replace the `catalog:` references in every manifest.
 #
 # pnpm never compares a replaced range with what replaced it. Its peer check compares a range on Vite
@@ -99,6 +101,7 @@ catalog:
 overrides:
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
+  '@types/node@*': 'catalog:'
 
 peerDependencyRules:
   ignoreMissing:
