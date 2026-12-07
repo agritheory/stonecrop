@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 //
 // Fails when an installed package declares a Vite range that the Vite it actually gets does not
-// satisfy, or when more than one Vite is installed.
+// satisfy, or when more than one version of Vite+'s core is installed.
 //
 // The `overrides` in pnpm-workspace.yaml give every package in the graph the catalog's `vite`, which
 // is Vite+'s core, whatever range that package asked for, and pnpm checks neither side reliably: an
