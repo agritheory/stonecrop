@@ -1,12 +1,11 @@
 name: Nuxt Grafserv Tests
 
 on:
-  # Every push, for the reason nuxt.yml gives.
+  # Every push and pull request, for the reason nuxt.yml gives.
   push:
     branches:
       - development
   pull_request:
-    paths: [nuxt_grafserv/**]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
