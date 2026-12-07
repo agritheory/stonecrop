@@ -52,6 +52,8 @@ const columns = ref<TableColumn[]>([
 
 Setting `config.rowActions.enabled` renders add/delete/duplicate/insert/move controls per row, emitting `row:add`, `row:delete`, `row:duplicate`, `row:insert-above`, `row:insert-below`, and `row:move`.
 
+On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Tree and Gantt tables keep the rows' own order, because their parents and arrows point at rows by their places.
+
 ::demo-panel
 :::client-only
 :table-row-actions-demo

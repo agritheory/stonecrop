@@ -522,7 +522,27 @@ const addFirstRow = () => {
 	}
 }
 
+// Actions that place a row: on a sorted table they act in the order shown, so the shown order
+// becomes the rows' own order first (#601). Not on tree or Gantt tables, whose parents and arrows
+// point at rows by their places.
+const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
+
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
+	// Move Up/Down with no row shown next to it in that direction moves nothing: leave the rows and
+	// the sort alone, rather than taking the shown order for a move that never happens.
+	if (
+		(actionType === 'moveUp' || actionType === 'moveDown') &&
+		store.shownNeighbour(rowIndex, actionType === 'moveUp' ? -1 : 1) < 0
+	) {
+		return
+	}
+	let reordered = false
+	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
+		// The app gets the rows once, after the action below, so the reorder and the action reach
+		// it as one change (and one Undo step).
+		rowIndex = store.applySortOrder(rowIndex)
+		reordered = true
+	}
 	switch (actionType) {
 		case 'add': {
 			// Add a new row after the current row
@@ -566,18 +586,13 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			emit('row:move', { fromIndex: rowIndex, toIndex: -1 })
 			break
 		}
-		case 'moveUp': {
-			if (rowIndex > 0 && store.moveRow(rowIndex, rowIndex - 1)) {
-				rows.value = [...store.rows]
-				emit('row:move', { fromIndex: rowIndex, toIndex: rowIndex - 1 })
-			}
-			break
-		}
+		case 'moveUp':
 		case 'moveDown': {
-			if (rowIndex < store.rows.length - 1 && store.moveRow(rowIndex, rowIndex + 1)) {
-				rows.value = [...store.rows]
-				emit('row:move', { fromIndex: rowIndex, toIndex: rowIndex + 1 })
-			}
+			// Past the row shown next to it, which a filter may set apart from it in the rows.
+			const toIndex = store.shownNeighbour(rowIndex, actionType === 'moveUp' ? -1 : 1)
+			const moved = toIndex >= 0 && store.moveRow(rowIndex, toIndex)
+			if (moved || reordered) rows.value = [...store.rows]
+			if (moved) emit('row:move', { fromIndex: rowIndex, toIndex })
 			break
 		}
 		case 'open': {
