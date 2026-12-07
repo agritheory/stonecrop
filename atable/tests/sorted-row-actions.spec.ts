@@ -112,6 +112,7 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 		await act(wrapper, 'Widget A', 'insertAbove')
 
 		expect(shown(wrapper)).toEqual(['Widget B', 'Widget C', '', 'Widget A'])
+		expect(wrapper.emitted('row:insert-above')?.at(-1)?.[0]).toMatchObject({ targetIndex: 2, newIndex: 2 })
 	})
 
 	it('keeps the rows a filter hides in their places', async () => {
@@ -221,6 +222,21 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 			await act(wrapper, 'Widget B', 'moveUp')
 
 			expect(own(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C', 'Widget D'])
+			expect(wrapper.vm.store.sortState.column).toBe(1)
+			expect(wrapper.emitted('update:rows')).toBeUndefined()
+			expect(wrapper.emitted('row:move')).toBeUndefined()
+		})
+
+		it('Move Down on the bottom row a filter shows leaves the rows and the sort alone', async () => {
+			const wrapper = mountTable([...fourWidgets(), { item: 'Gadget', qty: 0 }])
+			wrapper.vm.store.setFilter(0, { value: 'Widget' })
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+			expect(shown(wrapper)).toEqual(['Widget B', 'Widget C', 'Widget A', 'Widget D'])
+
+			await act(wrapper, 'Widget D', 'moveDown')
+
+			expect(own(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C', 'Widget D', 'Gadget'])
 			expect(wrapper.vm.store.sortState.column).toBe(1)
 			expect(wrapper.emitted('update:rows')).toBeUndefined()
 			expect(wrapper.emitted('row:move')).toBeUndefined()
