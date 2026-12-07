@@ -360,11 +360,22 @@ const pasteInput = (event: ClipboardEvent, pasteAllFields = false) => {
 
 	const clipboardData = event.clipboardData
 	if (!clipboardData) return
-	let pastedData: string = clipboardData.getData('Text')
+	const pasted = clipboardData.getData('Text').trim()
 
-	pastedData = pastedData.replace(/[^0-9]/g, '')
+	// A pasted time of day (`2:30 PM`, `14:30`, `9pm`) sets that time, whichever box it lands in: its afternoon
+	// is never dropped by reading only its digits.
+	const time = parseTime(pasted)
+	if (time) {
+		showTime(time)
+		confirmTime()
+		return
+	}
 
+	// Anything else is taken only as digits, as typing takes it. Text that isn't one (`after lunch`, `3x`) is
+	// refused, and the field stays as it was: it never empties a box, which would empty the field on leaving it.
+	let pastedData = pasted
 	if (pasteAllFields) {
+		if (!/^\d{1,6}$/.test(pastedData)) return
 		if (pastedData.length % 2 != 0) pastedData = '0' + pastedData
 		if (pastedData.length < 3) pastedData += '00'
 		if (pastedData.length < 5) pastedData += '00'
@@ -378,7 +389,7 @@ const pasteInput = (event: ClipboardEvent, pasteAllFields = false) => {
 		confirmTime()
 		if (!allowMilitaryTime) meridiemSelector.value?.focus()
 	} else {
-		if (pastedData.length > 2) pastedData = pastedData.slice(0, 2)
+		if (!/^\d{1,2}$/.test(pastedData)) return
 		const target = event.target
 		if (target instanceof HTMLInputElement) {
 			target.value = pastedData
