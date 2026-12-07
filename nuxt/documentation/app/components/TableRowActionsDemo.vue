@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ATable, type TableColumn, type TableRow } from '@stonecrop/atable'
+import { ATable, type TableColumn, type TableConfig, type TableRow } from '@stonecrop/atable'
 
 const rows = ref<TableRow[]>([
 	{ id: '1', item: 'Widget A', quantity: 12 },
@@ -12,10 +12,25 @@ const columns = ref<TableColumn[]>([
 	{ label: 'Item', name: 'item', align: 'left', edit: true, width: '20ch' },
 	{ label: 'Quantity', name: 'quantity', align: 'right', edit: true, width: '12ch' },
 ])
+
+const config: TableConfig = {
+	view: 'list',
+	rowActions: {
+		enabled: true,
+		actions: {
+			moveUp: { disabled: rowIndex => rowIndex === 0 },
+			moveDown: { disabled: (rowIndex, store) => rowIndex === store.rows.length - 1 },
+			duplicate: true,
+			insertAbove: true,
+			insertBelow: true,
+			delete: true,
+		},
+	},
+}
 </script>
 
 <template>
 	<div class="stonecrop-demo">
-		<ATable v-model:rows="rows" v-model:columns="columns" :config="{ view: 'list', rowActions: { enabled: true } }" />
+		<ATable v-model:rows="rows" v-model:columns="columns" :config="config" />
 	</div>
 </template>

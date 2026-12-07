@@ -50,7 +50,7 @@ const columns = ref<TableColumn[]>([
 
 ## Row Actions
 
-Setting `config.rowActions.enabled` renders add/delete/duplicate/insert/move controls per row, emitting `row:add`, `row:delete`, `row:duplicate`, `row:insert-above`, `row:insert-below`, and `row:move`.
+Setting `config.rowActions.enabled` adds a row-actions column, and `config.rowActions.actions` chooses what it offers: only the actions you list appear, so `enabled: true` on its own gives an empty menu. Each action takes `true` for the defaults, or an options object with a `label`, `icon`, `handler`, or a per-row `disabled` predicate. The actions emit `row:add`, `row:delete`, `row:duplicate`, `row:insert-above`, `row:insert-below`, `row:move`, and `row:open`.
 
 On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Tree and Gantt tables keep the rows' own order, because their parents and arrows point at rows by their places.
 
@@ -63,7 +63,7 @@ On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ATable, type TableColumn, type TableRow } from '@stonecrop/atable'
+import { ATable, type TableColumn, type TableConfig, type TableRow } from '@stonecrop/atable'
 
 const rows = ref<TableRow[]>([
 	{ id: '1', item: 'Widget A', quantity: 12 },
@@ -75,10 +75,25 @@ const columns = ref<TableColumn[]>([
 	{ label: 'Item', name: 'item', align: 'left', edit: true, width: '20ch' },
 	{ label: 'Quantity', name: 'quantity', align: 'right', edit: true, width: '12ch' },
 ])
+
+const config: TableConfig = {
+	view: 'list',
+	rowActions: {
+		enabled: true,
+		actions: {
+			moveUp: { disabled: rowIndex => rowIndex === 0 },
+			moveDown: { disabled: (rowIndex, store) => rowIndex === store.rows.length - 1 },
+			duplicate: true,
+			insertAbove: true,
+			insertBelow: true,
+			delete: true,
+		},
+	},
+}
 </script>
 
 <template>
-	<ATable v-model:rows="rows" v-model:columns="columns" :config="{ view: 'list', rowActions: { enabled: true } }" />
+	<ATable v-model:rows="rows" v-model:columns="columns" :config="config" />
 </template>
 ```
 ::
