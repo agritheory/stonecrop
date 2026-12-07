@@ -1,4 +1,5 @@
 {
 	"name": "nuxt-grafserv-fixture-basic",
-	"private": true
+	"private": true,
+	"type": "module"
 }

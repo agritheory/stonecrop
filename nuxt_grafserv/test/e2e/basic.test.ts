@@ -8,11 +8,7 @@ import { describe, expect, it } from 'vitest'
  * This test verifies that the Nuxt module works correctly with simple
  * GraphQL schemas and resolvers (without PostGraphile).
  */
-// Skipped: @vue/compiler-sfc@3.5.x CJS bundle does bare require('magic-string')
-// without interop helpers; vite-node resolves it via the ESM condition and returns
-// a namespace object instead of the constructor. Fixed in Vue 3.6.0+. This is a
-// test-tooling issue only — the GraphQL server works correctly in normal Nuxt builds.
-describe.skip('Basic Resolvers E2E', { tags: ['e2e', 'nuxt', 'graphql'] }, async () => {
+describe('Basic Resolvers E2E', { tags: ['e2e', 'nuxt', 'graphql'] }, async () => {
 	// Setup Nuxt with the basic fixture
 	await setup({
 		rootDir: fileURLToPath(new URL('../fixtures/basic', import.meta.url)),
@@ -27,12 +23,8 @@ describe.skip('Basic Resolvers E2E', { tags: ['e2e', 'nuxt', 'graphql'] }, async
 			},
 		})
 
-		// GraphiQL/Ruru should return HTML. `$fetch` infers a wide union from the route, so narrow with
-		// a real guard — `expect(typeof ...)` asserts at runtime but tells the compiler nothing.
-		if (typeof html !== 'string') {
-			throw new Error(`Expected an HTML string from /graphql/, got ${typeof html}`)
-		}
-		expect(html.length).toBeGreaterThan(0)
+		// A path the module doesn't serve still gets the fixture's Nuxt page, so check this one is Ruru's.
+		expect(html).toContain('<title>Ruru')
 	})
 
 	it('executes simple query', async () => {

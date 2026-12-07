@@ -8,7 +8,7 @@ import { describe, it, expect } from 'vitest'
  * These tests verify PostGraphile integration patterns with nuxt-grafserv
  * without requiring a full Nuxt server environment.
  *
- * For full e2e tests with a running Nuxt server, see the playground directory.
+ * For tests against a running Nuxt server, see test/e2e.
  */
 
 /**
