@@ -1,13 +1,12 @@
 name: Nuxt Tests
 
 on:
-  # Every push, not only nuxt/**: a change to a package nuxt depends on, or to the lockfile, can
-  # break it, and coverage-baseline does not test it.
+  # Every push and pull request, not only nuxt/**: a change to a package nuxt depends on, or to the
+  # lockfile, can break it, and coverage-baseline does not test it.
   push:
     branches:
       - development
   pull_request:
-    paths: [nuxt/**]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
