@@ -172,6 +172,78 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 		expect(wrapper.vm.store.display.map((row: { expanded?: boolean }) => !!row.expanded)).toEqual([false, true, false])
 	})
 
+	it('keeps a row a filter hides between two shown rows in its place', async () => {
+		const wrapper = mountTable([
+			{ item: 'Widget A', qty: 3 },
+			{ item: 'Gadget', qty: 0 },
+			{ item: 'Widget B', qty: 1 },
+			{ item: 'Widget C', qty: 2 },
+		])
+		wrapper.vm.store.setFilter(0, { value: 'Widget' })
+		wrapper.vm.store.sortByColumn(1)
+		wrapper.vm.store.sortByColumn(1)
+		await nextTick()
+		expect(shown(wrapper)).toEqual(['Widget A', 'Widget C', 'Widget B'])
+
+		await act(wrapper, 'Widget C', 'moveDown')
+
+		expect(shown(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C'])
+		expect(own(wrapper)).toEqual(['Widget A', 'Gadget', 'Widget B', 'Widget C'])
+	})
+
+	describe('when the row has no row shown next to it', () => {
+		const fourWidgets = (): TableRow[] => [
+			{ item: 'Widget A', qty: 3 },
+			{ item: 'Widget B', qty: 1 },
+			{ item: 'Widget C', qty: 2 },
+			{ item: 'Widget D', qty: 4 },
+		]
+
+		it('Move Down on the bottom row leaves the rows and the sort alone', async () => {
+			const wrapper = mountTable(fourWidgets())
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+			expect(shown(wrapper)).toEqual(['Widget B', 'Widget C', 'Widget A', 'Widget D'])
+
+			await act(wrapper, 'Widget D', 'moveDown')
+
+			expect(own(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C', 'Widget D'])
+			expect(wrapper.vm.store.sortState.column).toBe(1)
+			expect(wrapper.emitted('update:rows')).toBeUndefined()
+			expect(wrapper.emitted('row:move')).toBeUndefined()
+		})
+
+		it('Move Up on the top row leaves the rows and the sort alone', async () => {
+			const wrapper = mountTable(fourWidgets())
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+
+			await act(wrapper, 'Widget B', 'moveUp')
+
+			expect(own(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C', 'Widget D'])
+			expect(wrapper.vm.store.sortState.column).toBe(1)
+			expect(wrapper.emitted('update:rows')).toBeUndefined()
+			expect(wrapper.emitted('row:move')).toBeUndefined()
+		})
+	})
+
+	// The reorder and the action reach the app as one change, so one Undo puts both back.
+	it.each<[RowActionType, string]>([
+		['moveDown', 'Widget B'],
+		['moveUp', 'Widget A'],
+		['insertAbove', 'Widget A'],
+		['insertBelow', 'Widget B'],
+		['add', 'Widget B'],
+	])('%s hands the app the rows once', async (action, item) => {
+		const wrapper = mountTable()
+		wrapper.vm.store.sortByColumn(1)
+		await nextTick()
+
+		await act(wrapper, item, action)
+
+		expect(wrapper.emitted('update:rows')).toHaveLength(1)
+	})
+
 	it('leaves the order alone when the table is not sorted', async () => {
 		const wrapper = mountTable()
 

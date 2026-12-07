@@ -514,9 +514,20 @@ const addFirstRow = () => {
 const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
+	// Move Up/Down with no row shown next to it in that direction moves nothing: leave the rows and
+	// the sort alone, rather than taking the shown order for a move that never happens.
+	if (
+		(actionType === 'moveUp' || actionType === 'moveDown') &&
+		store.shownNeighbour(rowIndex, actionType === 'moveUp' ? -1 : 1) < 0
+	) {
+		return
+	}
+	let reordered = false
 	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
+		// The app gets the rows once, after the action below, so the reorder and the action reach
+		// it as one change (and one Undo step).
 		rowIndex = store.applySortOrder(rowIndex)
-		rows.value = [...store.rows]
+		reordered = true
 	}
 	switch (actionType) {
 		case 'add': {
@@ -565,10 +576,9 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		case 'moveDown': {
 			// Past the row shown next to it, which a filter may set apart from it in the rows.
 			const toIndex = store.shownNeighbour(rowIndex, actionType === 'moveUp' ? -1 : 1)
-			if (toIndex >= 0 && store.moveRow(rowIndex, toIndex)) {
-				rows.value = [...store.rows]
-				emit('row:move', { fromIndex: rowIndex, toIndex })
-			}
+			const moved = toIndex >= 0 && store.moveRow(rowIndex, toIndex)
+			if (moved || reordered) rows.value = [...store.rows]
+			if (moved) emit('row:move', { fromIndex: rowIndex, toIndex })
 			break
 		}
 		case 'open': {
