@@ -23,11 +23,6 @@ describe('Basic Resolvers E2E', { tags: ['e2e', 'nuxt', 'graphql'] }, async () =
 			},
 		})
 
-		// `$fetch` infers a wide union from the route, so narrow with a real guard: `expect(typeof ...)`
-		// asserts at runtime but tells the compiler nothing.
-		if (typeof html !== 'string') {
-			throw new Error(`Expected an HTML string from /graphql/, got ${typeof html}`)
-		}
 		// A path the module doesn't serve still gets the fixture's Nuxt page, so check this one is Ruru's.
 		expect(html).toContain('<title>Ruru')
 	})
