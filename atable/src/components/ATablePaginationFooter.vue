@@ -8,16 +8,31 @@
 					<button type="button" class="atable-pagination-btn" :disabled="loading" @click="onRetry">Try again</button>
 				</div>
 				<p v-else-if="hasMore" class="truncation-note">This is a partial list — more records exist on the server.</p>
-				<p v-else-if="showCompleteNote" class="completion-note">All {{ loadedCount }} records loaded.</p>
+				<p v-else-if="showCompleteNote" ref="completeNote" class="completion-note" tabindex="-1">
+					All {{ loadedCount }} records loaded.
+				</p>
 				<template v-if="errorMessage && !firstPageFailed">
 					<p class="load-error-note">Couldn't load more records.</p>
 					<p class="load-error-detail">{{ errorMessage }}</p>
 				</template>
 				<div v-if="showControls && !firstPageFailed" class="atable-pagination-controls">
-					<button type="button" class="atable-pagination-btn" :disabled="!hasPrev || loading" @click="prev">
+					<!-- While a page loads the buttons are aria-disabled, not disabled: a disabled button drops focus. -->
+					<button
+						ref="prevButton"
+						type="button"
+						class="atable-pagination-btn"
+						:disabled="!hasPrev"
+						:aria-disabled="loading || undefined"
+						@click="onPrev">
 						Previous
 					</button>
-					<button type="button" class="atable-pagination-btn" :disabled="!hasNext || loading" @click="onNext">
+					<button
+						ref="nextButton"
+						type="button"
+						class="atable-pagination-btn"
+						:disabled="!hasNext"
+						:aria-disabled="loading || undefined"
+						@click="onNext">
 						{{ hasMore && !hasLocalNext ? 'Load more' : 'Next' }}
 					</button>
 				</div>
@@ -27,7 +42,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 
 const props = defineProps<{
 	columnCount: number
@@ -52,8 +67,42 @@ const props = defineProps<{
 const showCompleteNote = computed(() => !props.hasMore && props.hasEverHadMore)
 const showControls = computed(() => props.hasNext || props.hasPrev)
 
+const prevButton = useTemplateRef<HTMLButtonElement>('prevButton')
+const nextButton = useTemplateRef<HTMLButtonElement>('nextButton')
+const completeNote = useTemplateRef<HTMLParagraphElement>('completeNote')
+
+const isUsable = (button: HTMLButtonElement | null): button is HTMLButtonElement =>
+	button !== null && button.isConnected && !button.disabled
+
+/**
+ * Keeps focus on the paging controls after a page turn. When the pressed button has just become
+ * disabled (Next on the last page, Previous on the first), focus moves to the other button, or to
+ * the completion note when no button is left, rather than falling back to the document body.
+ */
+const keepFocus = async (pressed: HTMLButtonElement | null, other: HTMLButtonElement | null) => {
+	await nextTick()
+	if (isUsable(pressed)) {
+		if (document.activeElement !== pressed) pressed.focus()
+	} else if (isUsable(other)) {
+		other.focus()
+	} else {
+		completeNote.value?.focus()
+	}
+}
+
+const runPaging = async (pressed: HTMLButtonElement | null, other: HTMLButtonElement | null, turn: () => unknown) => {
+	if (props.loading) return
+	const hadFocus = pressed !== null && document.activeElement === pressed
+	await turn()
+	if (hadFocus) await keepFocus(pressed, other)
+}
+
+const onPrev = () => {
+	void runPaging(prevButton.value, nextButton.value, props.prev)
+}
+
 const onNext = () => {
-	void props.next()
+	void runPaging(nextButton.value, prevButton.value, props.next)
 }
 
 const onRetry = () => {
@@ -76,6 +125,15 @@ const onRetry = () => {
 
 .completion-note {
 	margin-bottom: 0;
+}
+
+/* Focused only by script, when paging leaves no button to hold focus. */
+.completion-note:focus {
+	outline: none;
+}
+
+.atable-pagination-btn[aria-disabled='true'] {
+	cursor: progress;
 }
 
 /* The failed first page stands in for the rows, so it reads as the table's body, not its foot. */
