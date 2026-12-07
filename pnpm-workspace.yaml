@@ -102,6 +102,16 @@ overrides:
   vite@*: 'catalog:'
   vitest@*: 'catalog:'
   '@types/node@*': 'catalog:'
+  # Security fixes that some dependents' own ranges don't allow yet. Drop a line once every package
+  # depending on it declares a range that includes the fix: read each one's range with `pnpm view`,
+  # since `pnpm why` shows only the forced version. eslint-plugin-import-x 4.17 imports a function
+  # minimatch 11 removed, so lint fails to load if a relock brings it back. tar 8 breaks
+  # node-pre-gyp's own install and package commands, which nothing here runs.
+  'minimatch@>=10.0.0 <11.0.10': '^11.0.10'
+  'js-beautify>glob@<14.0.6': '^14.0.6'
+  'engine.io-client>ws@<8.23.0': '^8.23.0'
+  '@nuxt/content>zod@<4.6.6': '^4.6.6'
+  '@mapbox/node-pre-gyp>tar@<8.0.2': '^8.0.2'
 
 peerDependencyRules:
   ignoreMissing:
