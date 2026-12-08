@@ -15,11 +15,12 @@ const columns = ref<TableColumn[]>([
 
 const config: TableConfig = {
 	view: 'list',
+	addable: true,
 	rowActions: {
 		enabled: true,
 		actions: {
-			moveUp: { disabled: rowIndex => rowIndex === 0 },
-			moveDown: { disabled: (rowIndex, store) => rowIndex === store.rows.length - 1 },
+			moveUp: { disabled: (rowIndex, store) => store.shownNeighbour(rowIndex, -1) === -1 },
+			moveDown: { disabled: (rowIndex, store) => store.shownNeighbour(rowIndex, 1) === -1 },
 			duplicate: true,
 			insertAbove: true,
 			insertBelow: true,
