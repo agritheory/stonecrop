@@ -112,4 +112,29 @@ describe('ATable pagination footer', { tags: ['component'] }, () => {
 			{ label: 'Next', disabled: false },
 		])
 	})
+
+	it('counts every loaded record in the completion note while a filter hides some', async () => {
+		const getRecords = vi.fn().mockResolvedValueOnce({ data: makeRows(2), hasMore: true })
+		const wrapper = mount(ATable, {
+			props: { rows: makeRows(2), columns, config: { pageSize: 2 }, getRecords, sourceKey: 'task' },
+		})
+		await vi.waitFor(() => expect(getRecords).toHaveBeenCalledOnce())
+		await flushPromises()
+
+		getRecords.mockImplementationOnce(async () => {
+			await wrapper.setProps({ rows: makeRows(4) })
+			return { data: makeRows(4).slice(2), hasMore: false }
+		})
+		await wrapper.findAll('.atable-pagination-btn')[1].trigger('click')
+		await flushPromises()
+
+		expect(wrapper.find('.completion-note').text()).toBe('All 4 records loaded.')
+
+		const store = (wrapper.vm as unknown as { store: { setFilter: (col: number, f: unknown) => void } }).store
+		store.setFilter(1, { value: 'Row 3' })
+		await flushPromises()
+
+		expect(wrapper.findAll('tbody tr.atable-row')).toHaveLength(1)
+		expect(wrapper.find('.completion-note').text()).toBe('All 4 records loaded.')
+	})
 })

@@ -3807,7 +3807,7 @@ export interface TablePagination {
 | hasMore | `Ref<boolean>` | Whether the server reported more records beyond what has been fetched. |
 | hasNext | `Ref<boolean>` |  |
 | hasPrev | `Ref<boolean>` |  |
-| loadedCount | `Ref<number>` | Rows currently held after filter/sort — useful for a completion summary. |
+| loadedCount | `Ref<number>` | Rows currently held, filtered or not — useful for a completion summary. |
 | loading | `Ref<boolean>` |  |
 | next | `() => Promise<void>` |  |
 | prev | `() => void` |  |
@@ -3899,6 +3899,7 @@ Options for `useTablePagination`.
 ```typescript
 export interface UseTablePaginationOptions {
   getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>;
+  heldCount?: MaybeRefOrGetter<number | undefined>;
   pageSize?: MaybeRefOrGetter<number | undefined>;
   rows: MaybeRefOrGetter<FilteredTableRow[]>;
   sourceKey?: MaybeRefOrGetter<string | undefined>;
@@ -3910,6 +3911,7 @@ export interface UseTablePaginationOptions {
 | Property | Type | Description |
 |----------|------|-------------|
 | getRecords? | `(options?: GetRecordsOptions) => Promise<GetRecordsResult>` | Fetch the next server page. Typed from schema so ATable need not import Stonecrop. |
+| heldCount? | `MaybeRefOrGetter<number \| undefined>` | How many rows are held before filtering. Omit to count `rows`. |
 | pageSize? | `MaybeRefOrGetter<number \| undefined>` | When set, slice the held rows into windows of this size. Omit to show the whole held list. |
 | rows | `MaybeRefOrGetter<FilteredTableRow[]>` | Rows after filter and sort — pagination is a window over this list, not part of filtering. |
 | sourceKey? | `MaybeRefOrGetter<string \| undefined>` | When this changes, refetch from offset 0. |
