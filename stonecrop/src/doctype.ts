@@ -16,7 +16,7 @@ import type { DoctypeConfig, ImmutableDoctype } from './types/doctype'
 
 /**
  * Whether a workflow is an XState machine, which nests its states in an object. Any other workflow
- * is WorkflowMeta, whose `states` may be missing, empty or `null` (as a server sends it).
+ * is WorkflowMeta, whose `states` may be missing, empty or `null`.
  */
 export function isXStateWorkflow(
 	workflow: NonNullable<ImmutableDoctype['workflow']>
@@ -239,8 +239,9 @@ export default class Doctype {
 	 * are listed (`isActionAllowedOnNewRecord`), and since none of them moves it, each has a
 	 * `targetState` of `''`.
 	 *
-	 * A WorkflowMeta workflow that lists no states still offers its actions: each one
-	 * `isActionAllowedInState` allows for the state given (`''` when the record has no status).
+	 * A WorkflowMeta workflow that lists no states still offers its actions, except stateless
+	 * Commands (`getAvailableCommands` lists those): each one `isActionAllowedInState` allows for the
+	 * state given (`''` when the record has no status).
 	 *
 	 * @param currentState - The state name to read transitions from, or `null` for a record not created yet
 	 * @returns Array of transition descriptors with `name` and `targetState`

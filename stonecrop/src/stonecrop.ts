@@ -550,8 +550,9 @@ export class Stonecrop {
 	 * Determine the current workflow state for a record.
 	 *
 	 * Reads the record's `status` field from the HST store. If the field is absent or
-	 * empty the workflow's first listed state (an XState workflow's `initial`) is used as the fallback,
-	 * giving callers a reliable state name without having to duplicate that logic.
+	 * empty the workflow's first listed state (an XState workflow's `initial`), or `''` when it lists
+	 * none, is used as the fallback, giving callers a reliable state name without having to duplicate
+	 * that logic.
 	 *
 	 * A record not created yet ({@link DRAFT_RECORD_ID}) is in no state, as the server guard
 	 * treats it: pass the `null` returned to `Doctype.getAvailableTransitions` and

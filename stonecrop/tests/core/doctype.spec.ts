@@ -280,6 +280,7 @@ describe('Doctype class', { tags: ['unit'] }, () => {
 					save: { label: 'Save', selfTransition: true },
 					delete: { label: 'Delete' },
 					approve: { label: 'Approve', allowedStates: ['review'], nextState: 'approved' },
+					submit: { label: 'Submit', nextState: 'review' },
 					print: { label: 'Print', stateless: true },
 				}
 				const withoutStates: Array<[string, WorkflowMeta]> = [
@@ -294,6 +295,7 @@ describe('Doctype class', { tags: ['unit'] }, () => {
 					expect(doctype.getAvailableTransitions('')).toEqual([
 						{ name: 'save', targetState: '' },
 						{ name: 'delete', targetState: '' },
+						{ name: 'submit', targetState: 'review' },
 					])
 				})
 
@@ -304,6 +306,7 @@ describe('Doctype class', { tags: ['unit'] }, () => {
 						'save',
 						'delete',
 						'approve',
+						'submit',
 					])
 				})
 

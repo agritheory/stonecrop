@@ -55,9 +55,7 @@ export interface GuardedTransitionIO {
  *
  * On a record that does not exist yet, a self-transition creates it without checking
  * `allowedStates`, a command with no `allowedStates` runs, and anything else fails: the actions
- * `isActionAllowedOnNewRecord` allows. On a saved record the check is `isActionAllowedInState`, which
- * the client's `getAvailableTransitions` applies too, though it also lists nothing in a state a
- * workflow that lists states does not list.
+ * `isActionAllowedOnNewRecord` allows. On a saved record the check is `isActionAllowedInState`.
  *
  * @param actionDef - The action's `label`, `allowedStates`, and `nextState` or `selfTransition`
  * @param io - The backend's storage calls

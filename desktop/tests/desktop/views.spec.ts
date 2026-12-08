@@ -492,7 +492,7 @@ describe('Desktop FSM state reading', { tags: ['component'] }, () => {
 		expect(labels).toContain('Save')
 	})
 
-	it('renders a Command on a commands-only doctype with no workflow states (Phase E)', async () => {
+	it('renders a Command on a commands-only doctype with no workflow states', async () => {
 		const registry = new Registry()
 		const stonecrop = new Stonecrop(registry)
 
@@ -530,39 +530,50 @@ describe('Desktop FSM state reading', { tags: ['component'] }, () => {
 	})
 
 	it.each([
-		['a saved record', 'c-1'],
-		['a new record', 'new'],
-	])('offers the actions of a doctype whose workflow lists no states, on %s', async (_record, recordId) => {
-		const registry = new Registry()
-		const stonecrop = new Stonecrop(registry)
+		['a saved record', 'c-1', ['Save', 'Delete', 'Submit']],
+		['a new record', 'new', ['Save', 'Delete']],
+	])(
+		'offers the actions of a doctype whose workflow lists no states, on %s',
+		async (_record, recordId, expectedLabels) => {
+			const registry = new Registry()
+			const stonecrop = new Stonecrop(registry)
 
-		const schema = List([{ kind: 'field' as const, fieldname: 'id', label: 'ID', component: 'ATextInput' }])
-		const workflow = { actions: { save: { label: 'Save', selfTransition: true }, delete: { label: 'Delete' } } }
-		registry.addDoctype(new Doctype('company', schema, workflow as any))
-		stonecrop.addRecord('company', 'c-1', { id: 'c-1' })
+			const schema = List([{ kind: 'field' as const, fieldname: 'id', label: 'ID', component: 'ATextInput' }])
+			const workflow = {
+				actions: {
+					save: { label: 'Save', selfTransition: true },
+					delete: { label: 'Delete' },
+					submit: { label: 'Submit', nextState: 'review' },
+				},
+			}
+			registry.addDoctype(new Doctype('company', schema, workflow as any))
+			stonecrop.addRecord('company', 'c-1', { id: 'c-1' })
 
-		const adapter: RouteAdapter = {
-			getCurrentDoctype: () => 'company',
-			getCurrentRecordId: () => recordId,
-			getCurrentView: () => 'record',
-			navigate: vi.fn(),
+			const adapter: RouteAdapter = {
+				getCurrentDoctype: () => 'company',
+				getCurrentRecordId: () => recordId,
+				getCurrentView: () => 'record',
+				navigate: vi.fn(),
+			}
+
+			const wrapper = mount(Desktop, {
+				props: { routeAdapter: adapter },
+				global: {
+					plugins: [makeStonecropPlugin(registry, stonecrop)],
+					stubs: { AForm: true, SheetNav: true, CommandPalette: true },
+				},
+			})
+
+			await flushPromises()
+
+			const actionSet = wrapper.findComponent({ name: 'ActionSet' })
+			const elements = actionSet.props('elements') as any[]
+			const actionsDropdown = elements.find(
+				(element: any) => element.type === 'dropdown' && element.label === 'Actions'
+			)
+			expect(actionsDropdown?.actions.map((action: any) => action.label as string)).toEqual(expectedLabels)
 		}
-
-		const wrapper = mount(Desktop, {
-			props: { routeAdapter: adapter },
-			global: {
-				plugins: [makeStonecropPlugin(registry, stonecrop)],
-				stubs: { AForm: true, SheetNav: true, CommandPalette: true },
-			},
-		})
-
-		await flushPromises()
-
-		const actionSet = wrapper.findComponent({ name: 'ActionSet' })
-		const elements = actionSet.props('elements') as any[]
-		const actionsDropdown = elements.find((e: any) => e.type === 'dropdown' && e.label === 'Actions')
-		expect(actionsDropdown?.actions.map((a: any) => a.label as string)).toEqual(['Save', 'Delete'])
-	})
+	)
 })
 
 describe('Desktop – fieldset flattening in records view', { tags: ['component'] }, () => {
