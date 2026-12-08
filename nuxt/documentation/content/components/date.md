@@ -117,7 +117,7 @@ The input and its label are linked via `id`/`for` (backed by `uuid`), so the lab
 
 The keys that open the browser's own calendar in Chrome, <kbd>Space</kbd>, <kbd>F4</kbd> and <kbd>Alt</kbd>+<kbd>Down</kbd>, open the inline calendar instead, with focus on the field's day; the calendar's own keys are on the [Date Picker](/components/date-picker#accessibility) page. Picking a day or pressing <kbd>Escape</kbd> closes it and returns focus to the input, and it also closes on an outside click or when focus leaves the field.
 
-The clear button is named for the field, such as "Clear Delivery Date", and comes after the input in the Tab order. The note about a date put back is announced as it appears and is linked to the input as its description; it does not mark the input invalid, since the input holds a date it can read again.
+The clear button is named for the field, such as "Clear Delivery Date", comes after the input in the Tab order, and can be hit across at least 24px square. The note about a date put back is announced as it appears and, when the field has a `uuid`, is linked to the input as its description. It does not mark the input invalid: it reports what the field did, not a problem with the date.
 
 The input tells a screen reader that it opens a dialog (`aria-haspopup`), and the calendar is a dialog named by the field's label. A date input cannot take the `combobox` role, so unlike `ADateTime` and `ADateRange` the input does not announce whether the calendar is open, and plain <kbd>Down</kbd> steps the focused part of the date rather than opening the calendar.
 

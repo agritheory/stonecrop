@@ -55,7 +55,7 @@
 </template>
 
 <script setup lang="ts">
-import { type ComponentPublicInstance, useTemplateRef, computed, ref, watch } from 'vue'
+import { type ComponentPublicInstance, useTemplateRef, computed, onMounted, ref, watch } from 'vue'
 import { fromISODate } from '@stonecrop/utilities'
 
 import { fieldErrorA11y, fieldErrorText } from '../../composables/fieldErrorA11y'
@@ -72,7 +72,7 @@ const errorText = computed(() => fieldErrorText(errors))
 const notice = ref('')
 const message = computed(() => [errorText.value, notice.value].filter(Boolean).join('; '))
 const { errorId, describedBy } = fieldErrorA11y(uuid, message)
-// Only the errors it is handed make it invalid: after a put-back the box holds a day it can read.
+// Only the errors it is handed make it invalid: the note reports what the field did, not a problem with its day.
 const invalid = computed(() => (errorText.value ? true : undefined))
 
 // The field holds a `YYYY-MM-DD` day, which is also the date input's own value; a Date would be an instant.
@@ -82,6 +82,10 @@ const box = useTemplateRef<HTMLInputElement>('date')
 const showDay = (day: string | null | undefined) => {
 	if (box.value) box.value.value = day ?? ''
 }
+
+// Hydrating sets only the box's default, and a server-rendered box can come back from a reload or Back holding the day
+// last typed in it.
+onMounted(() => showDay(modelValue.value))
 
 // The box reads as `''` both when it is empty and when the browser can't read what it shows (a part missing, or a day
 // the month does not have), and clearing its last part fires no input event. So only a day it can read is taken as it
@@ -94,20 +98,22 @@ const takeTypedDay = () => {
 const shownDay = (day: string) =>
 	fromISODate(day)?.toLocaleString(undefined, { year: 'numeric', month: '2-digit', day: '2-digit' }) ?? day
 
+// Turning read-only disables the box, which moves focus out of it, so this also settles a box left mid-edit then.
 const leaveField = (event: FocusEvent) => {
 	closeWhenFocusLeaves(event)
 	const input = box.value
-	if (!focusLeavesField(event) || !input || input.value || mode === 'read') return
+	if (!focusLeavesField(event) || !input || input.value) return
 
 	const day = modelValue.value || null
 	if (!input.validity.badInput) {
-		if (!required) {
-			if (day) modelValue.value = null
+		if (!day) return
+		// A read-only field writes nothing, so its emptied box gets the day back.
+		if (!required && mode !== 'read') {
+			modelValue.value = null
 			return
 		}
-		if (!day) return
 		showDay(day)
-		notice.value = `${label} is required, so ${shownDay(day)} was kept`
+		if (required) notice.value = `${label} is required, so ${shownDay(day)} was kept`
 		return
 	}
 	showDay(day)
@@ -116,12 +122,20 @@ const leaveField = (event: FocusEvent) => {
 		: `${label}: not a date, so it was left empty`
 }
 
-// A day set from outside (a load, an undo) replaces whatever the box shows, a part-typed day too.
+// A different day set from outside (a load, an undo) replaces whatever the box shows, a part-typed day too.
 watch(modelValue, day => {
 	notice.value = ''
 	const input = box.value
 	if (input && (input.validity.badInput || input.value !== (day ?? ''))) showDay(day)
 })
+
+// The note reports the last edit: it stays while the field is read-only, and a new edit starts without it.
+watch(
+	() => mode,
+	next => {
+		if (next !== 'read' && next !== 'display') notice.value = ''
+	}
+)
 
 const clearDay = () => {
 	showDay(null)
@@ -182,6 +196,11 @@ const handleDate = (data: { selected: string }) => {
 	transform: translateY(-50%);
 	display: flex;
 	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	/* WCAG 2.2's smallest target. */
+	min-width: 24px;
+	min-height: 24px;
 	appearance: none;
 	border: none;
 	background: none;
