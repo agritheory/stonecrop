@@ -1,6 +1,6 @@
-import { createRequire } from 'node:module'
+import { readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { setup, $fetch } from '@nuxt/test-utils/e2e'
+import { setup, $fetch, useTestContext } from '@nuxt/test-utils/e2e'
 import { describe, it, expect } from 'vitest'
 
 // Runs in the `node` vitest project (see vitest.config.ts). It must NOT run under the
@@ -17,10 +17,21 @@ describe('ssr', { tags: ['e2e', 'nuxt'] }, async () => {
 		expect(html).toContain('<div>basic</div>')
 	})
 
-	it('serves Monaco itself, so a code editor needs no CDN', async () => {
-		// The files are cached for a year, so the path carries the version: an upgrade must not mix files.
-		const { version } = createRequire(import.meta.url)('monaco-editor/package.json') as { version: string }
-		const loader = await $fetch<string>(`/stonecrop-monaco/${version}/vs/loader.js`, { responseType: 'text' })
-		expect(loader).toContain('AMDLoader')
+	it("builds a code editor's Monaco and its workers into the app, with nothing from a CDN", () => {
+		const clientDir = resolve(useTestContext().nuxt!.options.buildDir, 'output/public/_nuxt')
+		const files = readdirSync(clientDir)
+
+		// Monaco's language workers are built even without code-editor's worker setup; editor.worker is
+		// built only from that setup, so it is the one that proves the setup survived the build.
+		for (const worker of ['editor', 'json', 'css', 'html', 'ts']) {
+			expect(
+				files.some(file => file.startsWith(`${worker}.worker`)),
+				`${worker}.worker missing from the build`
+			).toBe(true)
+		}
+
+		const scripts = files.filter(file => file.endsWith('.js'))
+		const fromCdn = scripts.filter(file => readFileSync(resolve(clientDir, file), 'utf8').includes('cdn.jsdelivr.net'))
+		expect(fromCdn, 'a built script still loads Monaco from jsDelivr').toEqual([])
 	})
 })

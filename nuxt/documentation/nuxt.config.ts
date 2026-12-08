@@ -148,6 +148,7 @@ export default defineNuxtConfig({
 	vite: {
 		optimizeDeps: {
 			force: true,
+			// Not @stonecrop/code-editor: its Monaco worker imports (`?worker`) only build outside the pre-bundler.
 			include: [
 				'pinia',
 				'@stonecrop/aform',
@@ -156,7 +157,6 @@ export default defineNuxtConfig({
 				'@stonecrop/stonecrop',
 				'@stonecrop/utilities',
 				'@stonecrop/atable',
-				'@stonecrop/code-editor',
 				'@stonecrop/block-editor',
 				'@stonecrop/node-editor',
 			],

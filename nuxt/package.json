@@ -112,7 +112,6 @@
 		"eslint-plugin-vue": "^10.9.2",
 		"globals": "^17.6.0",
 		"graphql": "catalog:",
-		"monaco-editor": "catalog:",
 		"nuxt": "catalog:",
 		"nuxt-graphql-middleware": "^5.4.0",
 		"playwright": "catalog:",

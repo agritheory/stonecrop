@@ -13,7 +13,6 @@ props: {
   schema?: EditorSchema \| undefined
   language?: string \| undefined
   options?: editor.IStandaloneEditorConstructionOptions \| undefined
-  vsPath?: string \| undefined
   extraLibs?: string \| undefined
   libs?: string[] \| undefined
 }
