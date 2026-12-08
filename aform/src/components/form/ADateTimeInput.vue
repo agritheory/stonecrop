@@ -363,9 +363,15 @@ const pasteInput = (event: ClipboardEvent, pasteAllFields = false) => {
 	const pasted = clipboardData.getData('Text').trim()
 
 	// A pasted time of day (`2:30 PM`, `14:30`, `9pm`) sets that time, whichever box it lands in: its afternoon
-	// is never dropped by reading only its digits.
+	// is never dropped by reading only its digits. One that names no AM or PM is read as if typed into the boxes:
+	// an hour from 1 to 12 keeps the field's AM/PM (`2:30` in an evening field is 2:30 PM), while 0 and 13–23
+	// are read as a 24-hour clock writes them. Only a pasted AM or PM changes the field's AM/PM.
 	const time = parseTime(pasted)
 	if (time) {
+		const namesMeridiem = /[ap]\.?\s*m?\.?$/i.test(pasted)
+		if (!allowMilitaryTime && !namesMeridiem && time.hours >= 1 && time.hours <= 12) {
+			time.hours = meridiem.value === 'PM' ? (time.hours % 12) + 12 : time.hours % 12
+		}
 		showTime(time)
 		confirmTime()
 		return
@@ -373,19 +379,17 @@ const pasteInput = (event: ClipboardEvent, pasteAllFields = false) => {
 
 	// Anything else is taken only as digits, as typing takes it. Text that isn't one (`after lunch`, `3x`) is
 	// refused, and the field stays as it was: it never empties a box, which would empty the field on leaving it.
+	// One or two digits pasted into the hours box set only the hours, as typing them does; a longer run such as
+	// `1430` spreads across the boxes.
 	let pastedData = pasted
-	if (pasteAllFields) {
-		if (!/^\d{1,6}$/.test(pastedData)) return
+	if (pasteAllFields && !/^\d{1,2}$/.test(pastedData)) {
+		if (!/^\d{3,6}$/.test(pastedData)) return
 		if (pastedData.length % 2 != 0) pastedData = '0' + pastedData
-		if (pastedData.length < 3) pastedData += '00'
-		if (pastedData.length < 5) pastedData += '00'
+		pastedData = pastedData.padEnd(6, '0')
 
-		const timeUnits = pastedData.match(/(..?)/g)
-		if (!timeUnits || timeUnits.length < 3) return
-
-		timeData.seconds = timeUnits[2]
-		timeData.minutes = timeUnits[1]
-		timeData.hours = timeUnits[0]
+		timeData.seconds = pastedData.slice(4, 6)
+		timeData.minutes = pastedData.slice(2, 4)
+		timeData.hours = pastedData.slice(0, 2)
 		confirmTime()
 		if (!allowMilitaryTime) meridiemSelector.value?.focus()
 	} else {
