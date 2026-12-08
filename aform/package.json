@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/aform",
-	"version": "0.64.12",
+	"version": "0.64.13",
 	"description": "Schema-driven form components for Stonecrop",
 	"keywords": [
 		"components",

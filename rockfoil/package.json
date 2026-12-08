@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/rockfoil",
-	"version": "0.64.12",
+	"version": "0.64.13",
 	"description": "PostGraphile plugin for Stonecrop schema integration",
 	"keywords": [
 		"graphql",
