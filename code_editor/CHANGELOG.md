@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.64.12
+
 ## 0.64.11
 
 ## 0.64.10

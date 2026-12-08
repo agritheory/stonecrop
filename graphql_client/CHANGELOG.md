@@ -1,5 +1,11 @@
 # Change Log - @stonecrop/graphql-client
 
+## 0.64.12
+
+### Patch Changes
+
+- @stonecrop/schema@0.64.12
+
 ## 0.64.11
 
 ### Patch Changes
