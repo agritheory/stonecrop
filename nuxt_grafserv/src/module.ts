@@ -3,6 +3,8 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { addServerHandler, addServerPlugin, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import type { NuxtModule } from '@nuxt/schema'
+// Brings in DevTools' hook types (`devtools:customTabs`), which Nuxt no longer installs.
+import type {} from '@nuxt/devtools'
 
 import type { GrafservRuntimeConfig, ModuleOptions, PostGraphileConfig, SchemaConfig } from './types'
 
