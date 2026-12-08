@@ -4,11 +4,10 @@ import type {
 	GetRecordOptions,
 	GetRecordsOptions,
 	GetRecordsResult,
-	WorkflowMeta,
 } from '@stonecrop/schema'
 import { reactive } from 'vue'
 
-import Doctype, { isXStateWorkflow } from './doctype'
+import Doctype, { isWorkflowMeta } from './doctype'
 import { isDraftRecordId } from './draft'
 import { newRecord } from './edit-record'
 import { recordInStore, recordPath } from './record-access'
@@ -580,13 +579,13 @@ export class Stonecrop {
 		const workflow = meta.workflow
 		let initialState: string
 
-		if (isXStateWorkflow(workflow)) {
-			// XState format: use initial or the first state's key
-			initialState = typeof workflow.initial === 'string' ? workflow.initial : (Object.keys(workflow.states)[0] ?? '')
-		} else {
+		if (isWorkflowMeta(workflow)) {
 			// WorkflowMeta format: the first listed state, if it lists any
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a workflow whose states are not an object is WorkflowMeta
-			initialState = (workflow as WorkflowMeta).states?.[0] ?? ''
+			initialState = workflow.states?.[0] ?? ''
+		} else {
+			// XState format: use initial or the first state's key
+			initialState =
+				typeof workflow.initial === 'string' ? workflow.initial : (Object.keys({ ...workflow.states })[0] ?? '')
 		}
 
 		return status || initialState

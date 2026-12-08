@@ -9,20 +9,17 @@ import {
 } from '@stonecrop/schema'
 import { List } from 'immutable'
 import { Component } from 'vue'
-import type { UnknownMachineConfig } from 'xstate'
 
 import type { DoctypeDefaults } from './types/defaults'
 import type { DoctypeConfig, ImmutableDoctype } from './types/doctype'
 
 /**
- * Whether a workflow is an XState machine, which nests its states in an object. Any other workflow
- * is WorkflowMeta, whose `states` may be missing, empty or `null`.
+ * Whether a workflow is WorkflowMeta, whose `states` may be missing, empty or `null`. Any other
+ * workflow is an XState machine, which nests its states in an object.
  */
-export function isXStateWorkflow(
-	workflow: NonNullable<ImmutableDoctype['workflow']>
-): workflow is UnknownMachineConfig & { states: object } {
+export function isWorkflowMeta(workflow: NonNullable<ImmutableDoctype['workflow']>): workflow is WorkflowMeta {
 	const states: unknown = workflow.states
-	return typeof states === 'object' && states !== null && !Array.isArray(states)
+	return typeof states !== 'object' || states === null || Array.isArray(states)
 }
 
 /**
@@ -258,11 +255,11 @@ export default class Doctype {
 		const workflow = this.workflow
 		if (!workflow) return []
 
-		if (isXStateWorkflow(workflow)) {
+		if (!isWorkflowMeta(workflow)) {
 			// XState format: use the on property of the state. An XState event declares none of what
 			// `isActionAllowedOnNewRecord` reads, so a record not created yet has none.
 			if (currentState === null) return []
-			const stateConfig = workflow.states[currentState]
+			const stateConfig = workflow.states?.[currentState]
 			if (!stateConfig?.on) return []
 			return Object.entries(stateConfig.on).map(([name, target]) => ({
 				name,
@@ -270,8 +267,7 @@ export default class Doctype {
 			}))
 		}
 
-		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a workflow whose states are not an object is WorkflowMeta
-		const { states, actions } = workflow as WorkflowMeta
+		const { states, actions } = workflow
 		if (!actions) return []
 
 		if (currentState === null) {
