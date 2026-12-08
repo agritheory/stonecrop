@@ -5,6 +5,10 @@ const { fakeWorker, fakeMonaco } = vi.hoisted(() => ({
 	fakeWorker: (name: string) =>
 		class {
 			worker = name
+			label: string | undefined
+			constructor(options?: { name?: string }) {
+				this.label = options?.name
+			}
 		},
 	fakeMonaco: { editor: {} },
 }))
@@ -38,6 +42,12 @@ describe('loadMonaco', { tags: ['unit'] }, () => {
 			'typescript',
 			'editor',
 		])
+	})
+
+	it('names each worker after its label, as Monaco does', async () => {
+		await loadMonaco()
+		const worker = self.MonacoEnvironment!.getWorker!('workerMain.js', 'scss') as unknown as { label?: string }
+		expect(worker.label).toBe('scss')
 	})
 
 	it("keeps an app's own getWorker", async () => {

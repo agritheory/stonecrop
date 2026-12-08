@@ -5,7 +5,7 @@ description: A Monaco-based code editor with language, theming, and read-only su
 
 # Code Editor
 
-`ACodeEditor` wraps [Monaco](https://microsoft.github.io/monaco-editor/) (the editor behind VS Code) as a `v-model`-bound Vue component, with a Stonecrop-branded theme applied by default. It is built for apps that use the Stonecrop Nuxt module. Monaco loads from the app's own build the first time an editor mounts, so that first mount has a brief delay. To run a different Monaco version from the one `@stonecrop/code-editor` depends on, override `monaco-editor` with your package manager (for example pnpm's `overrides`).
+`ACodeEditor` wraps [Monaco](https://microsoft.github.io/monaco-editor/) (the editor behind VS Code) as a `v-model`-bound Vue component, with a Stonecrop-branded theme applied by default. It is built for apps that use the Stonecrop Nuxt module. Monaco loads from the app's own build the first time an editor mounts, so that first mount has a brief delay. To run a different Monaco version from the one `@stonecrop/code-editor` depends on, override `monaco-editor` with your package manager (for example pnpm's `overrides`); the editor needs Monaco 0.58 or later.
 
 ## Import
 

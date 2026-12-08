@@ -259,6 +259,18 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		expect(mockEditorInstance.updateOptions).toHaveBeenCalledWith({ readOnly: true })
 	})
 
+	it('builds no editor when it is unmounted before Monaco has loaded', async () => {
+		let finishLoading!: (monaco: typeof mockMonaco) => void
+		mockLoadMonaco.mockReturnValueOnce(new Promise(resolve => (finishLoading = resolve)))
+		const wrapper = mount(ACodeEditor)
+		await settle()
+		wrapper.unmount()
+		finishLoading(mockMonaco)
+		await settle()
+		expect(mockMonaco.editor.createModel).not.toHaveBeenCalled()
+		expect(mockMonaco.editor.create).not.toHaveBeenCalled()
+	})
+
 	it('disposes the editor and its model on unmount', async () => {
 		const wrapper = mount(ACodeEditor)
 		await settle()

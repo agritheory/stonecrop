@@ -11,7 +11,7 @@ import type * as Monaco from 'monaco-editor'
 
 import { type MonacoWorker, workerFor } from './workerFor'
 
-const workers: Record<MonacoWorker, new () => Worker> = {
+const workers: Record<MonacoWorker, new (options?: { name?: string }) => Worker> = {
 	editor: EditorWorker,
 	css: CssWorker,
 	html: HtmlWorker,
@@ -29,7 +29,7 @@ const workers: Record<MonacoWorker, new () => Worker> = {
 export async function loadMonaco(): Promise<typeof Monaco> {
 	const environment = (self.MonacoEnvironment ??= {})
 	if (!environment.getWorker && !environment.getWorkerUrl) {
-		environment.getWorker = (_workerId, label) => new workers[workerFor(label)]()
+		environment.getWorker = (_workerId, label) => new workers[workerFor(label)]({ name: label })
 	}
 	return import('monaco-editor')
 }

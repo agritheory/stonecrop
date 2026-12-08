@@ -71,10 +71,14 @@ watch(
 	}
 )
 
+// Set on unmount, so an editor removed while Monaco was still loading builds nothing afterwards.
+let unmounted = false
+
 onMounted(async () => {
 	// Imported here, in the browser, so server rendering never loads Monaco or its workers.
 	const { loadMonaco } = await import('../monaco/loadMonaco')
 	const monacoInstance = await loadMonaco()
+	if (unmounted) return
 	// The field declares its own language; without one, highlight nothing rather than guess.
 	const lang = schema?.language ?? language ?? 'plaintext'
 
@@ -130,6 +134,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+	unmounted = true
 	editorInstance.value?.getModel()?.dispose()
 	editorInstance.value?.dispose()
 	editorInstance.value = null
