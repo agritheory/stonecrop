@@ -1,5 +1,24 @@
 # Change Log - @stonecrop/nuxt
 
+## 0.65.1
+
+### Patch Changes
+
+- Updated dependencies [1f4db8c]
+  - @stonecrop/atable@0.65.1
+  - @stonecrop/aform@0.65.1
+  - @stonecrop/stonecrop@0.65.1
+  - @stonecrop/desktop@0.65.1
+  - @stonecrop/block-editor@0.65.1
+  - @stonecrop/casl-middleware@0.65.1
+  - @stonecrop/code-editor@0.65.1
+  - @stonecrop/graphql-client@0.65.1
+  - @stonecrop/graphql-middleware@0.65.1
+  - @stonecrop/node-editor@0.65.1
+  - @stonecrop/nuxt-grafserv@0.65.1
+  - @stonecrop/schema@0.65.1
+  - @stonecrop/themes@0.65.1
+
 ## 0.65.0
 
 ### Minor Changes

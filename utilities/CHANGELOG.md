@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/utilities
 
+## 0.65.1
+
 ## 0.65.0
 
 ## 0.64.13

@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/desktop
 
+## 0.65.1
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.1
+  - @stonecrop/stonecrop@0.65.1
+  - @stonecrop/schema@0.65.1
+  - @stonecrop/themes@0.65.1
+
 ## 0.65.0
 
 ### Patch Changes

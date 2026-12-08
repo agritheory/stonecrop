@@ -1,5 +1,13 @@
 # Change Log - @stonecrop/nuxt-grafserv
 
+## 0.65.1
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.65.1
+  - @stonecrop/graphql-middleware@0.65.1
+  - @stonecrop/rockfoil@0.65.1
+
 ## 0.65.0
 
 ### Patch Changes
