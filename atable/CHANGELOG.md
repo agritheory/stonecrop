@@ -1,5 +1,13 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.0
+
+### Patch Changes
+
+- @stonecrop/schema@0.65.0
+  - @stonecrop/themes@0.65.0
+  - @stonecrop/utilities@0.65.0
+
 ## 0.64.13
 
 ### Patch Changes

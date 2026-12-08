@@ -1,5 +1,29 @@
 # Change Log - @stonecrop/nuxt
 
+## 0.65.0
+
+### Minor Changes
+
+- a6f7ec8: `@stonecrop/code-editor` runs Monaco 0.58 from the app's own build and sets up Monaco's workers itself, so its `vsPath` option and jsDelivr default are gone, and the Nuxt module no longer serves Monaco's files.
+
+### Patch Changes
+
+- Updated dependencies [a6f7ec8]
+- Updated dependencies [a6f7ec8]
+  - @stonecrop/code-editor@0.65.0
+  - @stonecrop/aform@0.65.0
+  - @stonecrop/atable@0.65.0
+  - @stonecrop/block-editor@0.65.0
+  - @stonecrop/casl-middleware@0.65.0
+  - @stonecrop/desktop@0.65.0
+  - @stonecrop/graphql-client@0.65.0
+  - @stonecrop/graphql-middleware@0.65.0
+  - @stonecrop/node-editor@0.65.0
+  - @stonecrop/nuxt-grafserv@0.65.0
+  - @stonecrop/schema@0.65.0
+  - @stonecrop/stonecrop@0.65.0
+  - @stonecrop/themes@0.65.0
+
 ## 0.64.13
 
 ### Patch Changes

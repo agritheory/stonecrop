@@ -1,5 +1,15 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.65.0
+
+### Minor Changes
+
+- a6f7ec8: `@stonecrop/code-editor` runs Monaco 0.58 from the app's own build and sets up Monaco's workers itself, so its `vsPath` option and jsDelivr default are gone, and the Nuxt module no longer serves Monaco's files.
+
+### Patch Changes
+
+- a6f7ec8: A code editor removed from the page while Monaco is still loading is no longer created afterwards.
+
 ## 0.64.13
 
 ## 0.64.12
