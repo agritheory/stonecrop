@@ -73,6 +73,51 @@ describe('useTablePagination', () => {
 		expect(page.hasEverHadMore.value).toBe(true)
 	})
 
+	it('Load more shows the rows right after the ones on screen, not the last window', async () => {
+		const rows = ref<FilteredTableRow[]>([])
+		const all = makeRows(8)
+		const getRecords = vi.fn(async (options?: { offset?: number }) => {
+			const offset = options?.offset ?? 0
+			const data = all.slice(offset, offset + 4)
+			rows.value = [...rows.value, ...data]
+			return { data, hasMore: offset + 4 < all.length }
+		})
+		const page = useTablePagination({ rows, pageSize: 2, getRecords, sourceKey: 'task' })
+
+		await vi.waitFor(() => expect(page.visibleRows.value.map(r => r.id)).toEqual(['1', '2']))
+
+		await page.next()
+		expect(page.visibleRows.value.map(r => r.id)).toEqual(['3', '4'])
+		expect(page.hasLocalNext.value).toBe(false)
+
+		await page.next()
+		expect(getRecords).toHaveBeenLastCalledWith({ offset: 4 })
+		expect(page.visibleRows.value.map(r => r.id)).toEqual(['5', '6'])
+
+		await page.next()
+		expect(page.visibleRows.value.map(r => r.id)).toEqual(['7', '8'])
+		expect(getRecords).toHaveBeenCalledTimes(2)
+	})
+
+	it('Load more fills a part-full window rather than skipping past it', async () => {
+		const rows = ref<FilteredTableRow[]>([])
+		const all = makeRows(8)
+		const getRecords = vi.fn(async (options?: { offset?: number }) => {
+			const offset = options?.offset ?? 0
+			const data = all.slice(offset, offset + 4)
+			rows.value = [...rows.value, ...data]
+			return { data, hasMore: offset + 4 < all.length }
+		})
+		const page = useTablePagination({ rows, pageSize: 3, getRecords, sourceKey: 'task' })
+
+		await vi.waitFor(() => expect(page.visibleRows.value.map(r => r.id)).toEqual(['1', '2', '3']))
+		await page.next()
+		expect(page.visibleRows.value.map(r => r.id)).toEqual(['4'])
+
+		await page.next()
+		expect(page.visibleRows.value.map(r => r.id)).toEqual(['4', '5', '6'])
+	})
+
 	it('keeps footer hidden when the first page is already complete', async () => {
 		const getRecords = vi.fn().mockResolvedValue({ data: [{ id: '1' }], hasMore: false })
 		const rows = ref(makeRows(1))
