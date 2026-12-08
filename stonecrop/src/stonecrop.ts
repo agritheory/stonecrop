@@ -7,7 +7,7 @@ import type {
 } from '@stonecrop/schema'
 import { reactive } from 'vue'
 
-import Doctype from './doctype'
+import Doctype, { isWorkflowMeta } from './doctype'
 import { isDraftRecordId } from './draft'
 import { newRecord } from './edit-record'
 import { recordInStore, recordPath } from './record-access'
@@ -549,8 +549,9 @@ export class Stonecrop {
 	 * Determine the current workflow state for a record.
 	 *
 	 * Reads the record's `status` field from the HST store. If the field is absent or
-	 * empty the workflow's first listed state (an XState workflow's `initial`) is used as the fallback,
-	 * giving callers a reliable state name without having to duplicate that logic.
+	 * empty the workflow's first listed state (an XState workflow's `initial`), or `''` when it lists
+	 * none, is used as the fallback, giving callers a reliable state name without having to duplicate
+	 * that logic.
 	 *
 	 * A record not created yet ({@link DRAFT_RECORD_ID}) is in no state, as the server guard
 	 * treats it: pass the `null` returned to `Doctype.getAvailableTransitions` and
@@ -578,17 +579,13 @@ export class Stonecrop {
 		const workflow = meta.workflow
 		let initialState: string
 
-		if (Array.isArray(workflow.states)) {
-			// WorkflowMeta format: states is a string array
-			initialState = workflow.states[0] ?? ''
+		if (isWorkflowMeta(workflow)) {
+			// WorkflowMeta format: the first listed state, if it lists any
+			initialState = workflow.states?.[0] ?? ''
 		} else {
-			// XState format: states is an object, use initial or first key
-			// oxlint-disable typescript/no-unsafe-type-assertion -- XState MachineConfig has `initial` but type union doesn't expose it; runtime-guarded by typeof check
+			// XState format: use initial or the first state's key
 			initialState =
-				typeof (workflow as { initial?: unknown }).initial === 'string'
-					? (workflow as { initial: string }).initial
-					: (Object.keys(workflow.states ?? {})[0] ?? '')
-			// oxlint-enable typescript/no-unsafe-type-assertion
+				typeof workflow.initial === 'string' ? workflow.initial : (Object.keys({ ...workflow.states })[0] ?? '')
 		}
 
 		return status || initialState

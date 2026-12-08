@@ -228,7 +228,7 @@ Both are resolved against `Stonecrop.getRecordState(doctype, recordId)`, and eac
 
 A record not created yet has no state, as the server guard treats it: `getRecordState` returns `null`, and both lists then hold only the actions that can run on such a record (`isActionAllowedOnNewRecord` from `@stonecrop/schema`, the rule the server guard applies, kept in step with it by a test). Those are a self-transition, which creates the record, and an action that declares no `allowedStates` and no `nextState`, which never reads a state. So a new record is never offered an action the server refuses because the record is not created yet, such as a transition.
 
-For a saved record, `getRecordState` reads the record's `status` field from HST and falls back to the workflow's first listed state (an XState workflow's `initial`) when the field is absent. This means:
+For a saved record, `getRecordState` reads the record's `status` field from HST and falls back to the workflow's first listed state (an XState workflow's `initial`), or `''` when it lists none, when the field is absent. This means:
 
 - **Server response should include `status`**: when the action result is written back, include the `status` field so Desktop renders the correct available actions.
 - **No special wiring needed**: Desktop reads `status` automatically — no extra setup required.

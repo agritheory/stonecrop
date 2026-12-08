@@ -1631,7 +1631,7 @@ getActions(): Array<{
 
 #### getAvailableCommands
 
-Returns the stateless **Commands** available in a given workflow state — side-effect actions (save/print/email…) that do not change workflow state. Unlike transitions, Commands may exist on a workflow that declares no `states` (a commands-only doctype), and a Command with no `allowedStates` is available in every state.
+Returns the stateless **Commands** available in a given workflow state — side-effect actions (save/print/email…) that do not change workflow state. Like transitions, Commands may exist on a workflow that declares no `states`, and a Command with no `allowedStates` is available in every state.
 
 Only meaningful for WorkflowMeta format; XState workflows have no Commands.
 
@@ -1652,6 +1652,8 @@ getAvailableCommands(currentState: string | null): Array<{
 Returns the transitions available from a given workflow state, derived from the doctype's workflow configuration. Supports both XState format and WorkflowMeta format.
 
 A record not created yet is in no state: given `null`, only the actions that can run on it are listed (`isActionAllowedOnNewRecord`), and since none of them moves it, each has a `targetState` of `''`.
+
+A WorkflowMeta workflow that lists no states still offers its actions, except stateless Commands (`getAvailableCommands` lists those): each one `isActionAllowedInState` allows for the state given (`''` when the record has no status).
 
 ```typescript
 getAvailableTransitions(currentState: string | null): Array<{
@@ -2329,7 +2331,7 @@ getRecords(doctype: Doctype, options: GetRecordsOptions): Promise<GetRecordsResu
 
 Determine the current workflow state for a record.
 
-Reads the record's `status` field from the HST store. If the field is absent or empty the workflow's first listed state (an XState workflow's `initial`) is used as the fallback, giving callers a reliable state name without having to duplicate that logic.
+Reads the record's `status` field from the HST store. If the field is absent or empty the workflow's first listed state (an XState workflow's `initial`), or `''` when it lists none, is used as the fallback, giving callers a reliable state name without having to duplicate that logic.
 
 A record not created yet (`DRAFT_RECORD_ID`) is in no state, as the server guard treats it: pass the `null` returned to `Doctype.getAvailableTransitions` and `Doctype.getAvailableCommands` to list the actions that can run on it.
 

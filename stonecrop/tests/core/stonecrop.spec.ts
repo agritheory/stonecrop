@@ -856,6 +856,26 @@ describe('Stonecrop class with HST integration', { tags: ['unit'] }, () => {
 			expect(stonecrop.getRecordState('task', DRAFT_RECORD_ID)).toBeNull()
 		})
 
+		describe('XState format with no initial state', () => {
+			const stateOfRecordWithNoStatus = (workflow: Record<string, unknown>) => {
+				Registry._root = undefined as any
+				Stonecrop._root = undefined as any
+				const localRegistry = new Registry()
+				const localStonecrop = new Stonecrop(localRegistry)
+				localRegistry.addDoctype(new Doctype('Ticket', List<DoctypeField>([]), workflow))
+				localStonecrop.addRecord('ticket', 't-1', { id: 't-1' })
+				return localStonecrop.getRecordState('ticket', 't-1')
+			}
+
+			it('falls back to the first state', () => {
+				expect(stateOfRecordWithNoStatus({ id: 'ticket', states: { open: {}, closed: {} } })).toBe('open')
+			})
+
+			it('gives an empty state when the machine has no states', () => {
+				expect(stateOfRecordWithNoStatus({ id: 'ticket', states: {} })).toBe('')
+			})
+		})
+
 		describe('WorkflowMeta format support', () => {
 			it('returns first state as initial for WorkflowMeta format', () => {
 				Registry._root = undefined as any
