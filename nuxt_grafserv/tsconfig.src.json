@@ -8,7 +8,8 @@
 	//
 	// So this extends the *app* context instead, exactly as @stonecrop/nuxt's tsconfig.runtime.json
 	// does. The playground is the canonical consumer: it is a real Nuxt app, so its generated
-	// context carries the Nitro and devtools augmentations the module is written against.
+	// context carries the Nitro augmentations the module is written against. DevTools' hook types
+	// come from module.ts's own type import, since Nuxt no longer installs DevTools.
 	//
 	// `playground/.nuxt/nuxt.d.ts` must be listed explicitly. `include` here REPLACES the base's
 	// include rather than extending it, and the base's first entry is that file — it is what pulls
