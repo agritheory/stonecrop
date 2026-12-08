@@ -12,4 +12,4 @@
 '@stonecrop/stonecrop': patch
 ---
 
-Packages are built with Rolldown 1.3, which inlines variables used only once, so bundles are slightly smaller and behave as before.
+Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
