@@ -22,6 +22,8 @@ export interface UseTablePaginationOptions {
 	getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>
 	/** When this changes, refetch from offset 0. */
 	sourceKey?: MaybeRefOrGetter<string | undefined>
+	/** How many rows are held before filtering. Omit to count `rows`. */
+	heldCount?: MaybeRefOrGetter<number | undefined>
 }
 
 /**
@@ -41,7 +43,7 @@ export interface TablePagination {
 	showFooter: Ref<boolean>
 	/** Whether another in-memory window exists before asking the server. */
 	hasLocalNext: Ref<boolean>
-	/** Rows currently held after filter/sort — useful for a completion summary. */
+	/** Rows currently held, filtered or not — useful for a completion summary. */
 	loadedCount: Ref<number>
 	/** True once the server reported a further page existed (multi-page fetch). */
 	hasEverHadMore: Ref<boolean>
@@ -72,7 +74,8 @@ export function useTablePagination(options: UseTablePaginationOptions): TablePag
 	const error = ref<Error | null>(null)
 	const failedOffset = ref(0)
 	const firstPageFailed = computed(() => error.value !== null && failedOffset.value === 0)
-	const loadedCount = computed(() => heldRows.value.length)
+	// A filter hides rows, it doesn't unload them: count what is held, not what the filter leaves.
+	const loadedCount = computed(() => toValue(options.heldCount) ?? heldRows.value.length)
 
 	const effectivePageSize = computed(() => {
 		const size = pageSize.value
