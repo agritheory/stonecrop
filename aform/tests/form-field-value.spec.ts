@@ -226,3 +226,75 @@ it.each([
 	expect(timeInputs(wrapper)).toEqual(boxes)
 	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
 })
+
+// #606: a pasted time sets that time, and pasted text that isn't one leaves the field as it was.
+const paste = async (wrapper: ReturnType<typeof mountBound>, box: number, text: string) => {
+	const input = wrapper.findAll<HTMLInputElement>('input[type="text"]')[box]
+	const event = new Event('paste', { bubbles: true, cancelable: true })
+	Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } })
+	input.element.dispatchEvent(event)
+	await input.trigger('blur')
+}
+
+it.each([
+	[0, '2:30 PM', '14:30:00', ['02', '30', '00'], 'PM'],
+	[1, '2:30 PM', '14:30:00', ['02', '30', '00'], 'PM'],
+	[0, '14:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	[2, '9pm', '21:00:00', ['09', '00', '00'], 'PM'],
+	[0, '1430', '14:30:00', ['02', '30', '00'], 'PM'],
+])('writes the time pasted into box %i as %j', async (box, text, stored, boxes, meridiem) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: '09:30:00' } }, global })
+	await paste(wrapper, box, text)
+	expect(wrapper.props('data')).toEqual({ start_time: stored })
+	expect(timeInputs(wrapper)).toEqual(boxes)
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})
+
+// A pasted time that names no AM or PM is read as typed: an hour from 1 to 12 keeps the field's AM/PM, 0 and 13–23
+// are a 24-hour time, and only a pasted AM or PM changes the field's AM/PM.
+it.each([
+	['21:30:00', 0, '2:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 1, '2:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 0, '0230', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 0, '14:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 0, '0:30', '00:30:00', ['12', '30', '00'], 'AM'],
+	['21:30:00', 0, '2:30 AM', '02:30:00', ['02', '30', '00'], 'AM'],
+	['09:30:00', 0, '12:30', '00:30:00', ['12', '30', '00'], 'AM'],
+	['21:30:00', 0, '12:30', '12:30:00', ['12', '30', '00'], 'PM'],
+])('in a field holding %s, writes %j pasted into box %i as %s', async (held, box, text, stored, boxes, meridiem) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: held } }, global })
+	await paste(wrapper, box, text)
+	expect(wrapper.props('data')).toEqual({ start_time: stored })
+	expect(timeInputs(wrapper)).toEqual(boxes)
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})
+
+// One or two digits pasted into the hours box set only the hours, as typing them does.
+it.each([
+	['09:30:15', '2', '02:30:15', ['02', '30', '15'], 'AM'],
+	['21:30:15', '2', '14:30:15', ['02', '30', '15'], 'PM'],
+	['09:30:15', '14', '14:30:15', ['02', '30', '15'], 'PM'],
+])(
+	'in a field holding %s, sets only the hours when %j is pasted into them',
+	async (held, text, stored, boxes, meridiem) => {
+		const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: held } }, global })
+		await paste(wrapper, 0, text)
+		expect(wrapper.props('data')).toEqual({ start_time: stored })
+		expect(timeInputs(wrapper)).toEqual(boxes)
+		expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+	}
+)
+
+it.each([
+	[1, 'after lunch'],
+	[0, 'after lunch'],
+	[2, 'ab'],
+	[1, '3x'],
+	[1, '1430'],
+])('writes nothing when box %i is pasted %j, and shows the time the record holds', async (box, text) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: '09:30:00' } }, global })
+	await paste(wrapper, box, text)
+	expect(wrapper.emitted('update:data')).toBeUndefined()
+	expect(timeInputs(wrapper)).toEqual(['09', '30', '00'])
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe('AM')
+})
