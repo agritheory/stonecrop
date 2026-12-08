@@ -9,9 +9,21 @@ import {
 } from '@stonecrop/schema'
 import { List } from 'immutable'
 import { Component } from 'vue'
+import type { UnknownMachineConfig } from 'xstate'
 
 import type { DoctypeDefaults } from './types/defaults'
 import type { DoctypeConfig, ImmutableDoctype } from './types/doctype'
+
+/**
+ * Whether a workflow is an XState machine, which nests its states in an object. Any other workflow
+ * is WorkflowMeta, whose `states` may be missing, empty or `null` (as a server sends it).
+ */
+export function isXStateWorkflow(
+	workflow: NonNullable<ImmutableDoctype['workflow']>
+): workflow is UnknownMachineConfig & { states: object } {
+	const states: unknown = workflow.states
+	return typeof states === 'object' && states !== null && !Array.isArray(states)
+}
 
 /**
  * Doctype runtime class with Immutable.js collections for HST change tracking.
@@ -227,6 +239,9 @@ export default class Doctype {
 	 * are listed (`isActionAllowedOnNewRecord`), and since none of them moves it, each has a
 	 * `targetState` of `''`.
 	 *
+	 * A WorkflowMeta workflow that lists no states still offers its actions: each one
+	 * `isActionAllowedInState` allows for the state given (`''` when the record has no status).
+	 *
 	 * @param currentState - The state name to read transitions from, or `null` for a record not created yet
 	 * @returns Array of transition descriptors with `name` and `targetState`
 	 *
@@ -242,51 +257,48 @@ export default class Doctype {
 		const workflow = this.workflow
 		if (!workflow) return []
 
-		// Check if this is WorkflowMeta format (states is an array) or XState format (states is an object)
-		if (Array.isArray(workflow.states)) {
-			// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Array.isArray(workflow.states) confirms WorkflowMeta format above
-			const actions = (workflow as WorkflowMeta).actions
-			if (!actions) return []
-
-			if (currentState === null) {
-				return Object.entries(actions)
-					.filter(([, actionDef]) => !actionDef.stateless && isActionAllowedOnNewRecord(actionDef))
-					.map(([name]) => ({ name, targetState: '' }))
-			}
-
-			// WorkflowMeta format: validate state exists and filter actions by allowedStates
-			const states = workflow.states
-			if (!states.includes(currentState)) return []
-
-			return (
-				Object.entries(actions)
-					// Exclude stateless Commands — they change no state and are surfaced separately
-					// via getAvailableCommands(). Genuine transitions carry a nextState.
-					.filter(([, actionDef]) => !actionDef.stateless && isActionAllowedInState(actionDef, currentState))
-					.map(([name, actionDef]) => ({
-						name,
-						targetState: actionDef.nextState ?? currentState,
-					}))
-			)
+		if (isXStateWorkflow(workflow)) {
+			// XState format: use the on property of the state. An XState event declares none of what
+			// `isActionAllowedOnNewRecord` reads, so a record not created yet has none.
+			if (currentState === null) return []
+			const stateConfig = workflow.states[currentState]
+			if (!stateConfig?.on) return []
+			return Object.entries(stateConfig.on).map(([name, target]) => ({
+				name,
+				targetState: typeof target === 'string' ? target : 'unknown',
+			}))
 		}
 
-		// XState format: use the on property of the state. An XState event declares none of what
-		// `isActionAllowedOnNewRecord` reads, so a record not created yet has none.
-		const states = workflow.states
-		if (!states || currentState === null) return []
-		const stateConfig = states[currentState]
-		if (!stateConfig?.on) return []
-		return Object.entries(stateConfig.on).map(([name, target]) => ({
-			name,
-			targetState: typeof target === 'string' ? target : 'unknown',
-		}))
+		// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a workflow whose states are not an object is WorkflowMeta
+		const { states, actions } = workflow as WorkflowMeta
+		if (!actions) return []
+
+		if (currentState === null) {
+			return Object.entries(actions)
+				.filter(([, actionDef]) => !actionDef.stateless && isActionAllowedOnNewRecord(actionDef))
+				.map(([name]) => ({ name, targetState: '' }))
+		}
+
+		// A workflow that lists states offers nothing in a state it does not list.
+		if (states?.length && !states.includes(currentState)) return []
+
+		return (
+			Object.entries(actions)
+				// Exclude stateless Commands — they change no state and are surfaced separately
+				// via getAvailableCommands(). Genuine transitions carry a nextState.
+				.filter(([, actionDef]) => !actionDef.stateless && isActionAllowedInState(actionDef, currentState))
+				.map(([name, actionDef]) => ({
+					name,
+					targetState: actionDef.nextState ?? currentState,
+				}))
+		)
 	}
 
 	/**
 	 * Returns the stateless **Commands** available in a given workflow state — side-effect
-	 * actions (save/print/email…) that do not change workflow state. Unlike transitions,
-	 * Commands may exist on a workflow that declares no `states` (a commands-only doctype),
-	 * and a Command with no `allowedStates` is available in every state.
+	 * actions (save/print/email…) that do not change workflow state. Like transitions, Commands
+	 * may exist on a workflow that declares no `states`, and a Command with no `allowedStates` is
+	 * available in every state.
 	 *
 	 * Only meaningful for WorkflowMeta format; XState workflows have no Commands.
 	 *

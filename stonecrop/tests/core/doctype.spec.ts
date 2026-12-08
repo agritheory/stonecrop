@@ -275,11 +275,55 @@ describe('Doctype class', { tags: ['unit'] }, () => {
 				expect(doctype.getAvailableTransitions('draft')).toEqual([])
 			})
 
-			it('handles empty states', () => {
-				const noStates: WorkflowMeta = { actions: { save: { label: 'Save', clientHandler: 'save' } } }
-				const doctype = new Doctype('Task', mockSchema, noStates)
+			describe('on a workflow that lists no states', () => {
+				const actions: WorkflowMeta['actions'] = {
+					save: { label: 'Save', selfTransition: true },
+					delete: { label: 'Delete' },
+					approve: { label: 'Approve', allowedStates: ['review'], nextState: 'approved' },
+					print: { label: 'Print', stateless: true },
+				}
+				const withoutStates: Array<[string, WorkflowMeta]> = [
+					['no states key', { actions }],
+					['an empty states list', { states: [], actions }],
+					['states sent as null', { states: null, actions } as unknown as WorkflowMeta],
+				]
 
-				expect(doctype.getAvailableTransitions('draft')).toEqual([])
+				it.each(withoutStates)('offers a saved record each action its state allows, with %s', (_shape, workflow) => {
+					const doctype = new Doctype('Company', mockSchema, workflow)
+
+					expect(doctype.getAvailableTransitions('')).toEqual([
+						{ name: 'save', targetState: '' },
+						{ name: 'delete', targetState: '' },
+					])
+				})
+
+				it.each(withoutStates)('reads the state it is given, not the empty one, with %s', (_shape, workflow) => {
+					const doctype = new Doctype('Company', mockSchema, workflow)
+
+					expect(doctype.getAvailableTransitions('review').map(transition => transition.name)).toEqual([
+						'save',
+						'delete',
+						'approve',
+					])
+				})
+
+				it.each(withoutStates)('offers a new record the actions that can run on it, with %s', (_shape, workflow) => {
+					const doctype = new Doctype('Company', mockSchema, workflow)
+
+					expect(doctype.getAvailableTransitions(null).map(transition => transition.name)).toEqual(['save', 'delete'])
+				})
+
+				it('still reads an XState workflow by its states, though it also carries actions', () => {
+					const xstateWithActions = {
+						id: 'order',
+						initial: 'draft',
+						states: { draft: { on: { SUBMIT: 'submitted' } }, submitted: {} },
+						actions: { save: { label: 'Save', selfTransition: true } },
+					}
+					const doctype = new Doctype('Order', mockSchema, xstateWithActions)
+
+					expect(doctype.getAvailableTransitions('draft')).toEqual([{ name: 'SUBMIT', targetState: 'submitted' }])
+				})
 			})
 		})
 	})

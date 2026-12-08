@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { List } from 'immutable'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
@@ -497,8 +497,8 @@ describe('Desktop FSM state reading', { tags: ['component'] }, () => {
 		const stonecrop = new Stonecrop(registry)
 
 		const schema = List([{ kind: 'field' as const, fieldname: 'id', label: 'ID', component: 'ATextInput' }])
-		// No `states` array: getAvailableTransitions yields nothing, so before Phase E the
-		// Actions dropdown would not render at all. The global Command must still surface.
+		// Its only action is a stateless Command, which getAvailableTransitions never lists, so the
+		// Actions dropdown comes from getAvailableCommands alone.
 		const workflow = { actions: { save: { label: 'Save', stateless: true, clientHandler: 'return true' } } }
 		const doctype = new Doctype('report', schema, workflow as any)
 		registry.addDoctype(doctype)
@@ -527,6 +527,41 @@ describe('Desktop FSM state reading', { tags: ['component'] }, () => {
 		expect(actionsDropdown).toBeTruthy()
 		const labels = actionsDropdown.actions.map((a: any) => a.label as string)
 		expect(labels).toContain('Save')
+	})
+
+	it.each([
+		['a saved record', 'c-1'],
+		['a new record', 'new'],
+	])('offers the actions of a doctype whose workflow lists no states, on %s', async (_record, recordId) => {
+		const registry = new Registry()
+		const stonecrop = new Stonecrop(registry)
+
+		const schema = List([{ kind: 'field' as const, fieldname: 'id', label: 'ID', component: 'ATextInput' }])
+		const workflow = { actions: { save: { label: 'Save', selfTransition: true }, delete: { label: 'Delete' } } }
+		registry.addDoctype(new Doctype('company', schema, workflow as any))
+		stonecrop.addRecord('company', 'c-1', { id: 'c-1' })
+
+		const adapter: RouteAdapter = {
+			getCurrentDoctype: () => 'company',
+			getCurrentRecordId: () => recordId,
+			getCurrentView: () => 'record',
+			navigate: vi.fn(),
+		}
+
+		const wrapper = mount(Desktop, {
+			props: { routeAdapter: adapter },
+			global: {
+				plugins: [makeStonecropPlugin(registry, stonecrop)],
+				stubs: { AForm: true, SheetNav: true, CommandPalette: true },
+			},
+		})
+
+		await flushPromises()
+
+		const actionSet = wrapper.findComponent({ name: 'ActionSet' })
+		const elements = actionSet.props('elements') as any[]
+		const actionsDropdown = elements.find((e: any) => e.type === 'dropdown' && e.label === 'Actions')
+		expect(actionsDropdown?.actions.map((a: any) => a.label as string)).toEqual(['Save', 'Delete'])
 	})
 })
 
