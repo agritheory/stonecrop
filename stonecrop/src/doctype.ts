@@ -279,7 +279,7 @@ export default class Doctype {
 				.map(([name]) => ({ name, targetState: '' }))
 		}
 
-		// A workflow that lists states offers nothing in a state it does not list.
+		// A workflow that lists states has no transitions in a state it does not list.
 		if (states?.length && !states.includes(currentState)) return []
 
 		return (
