@@ -1,5 +1,40 @@
 # Change Log - @stonecrop/stonecrop
 
+## 0.65.1
+
+### Patch Changes
+
+- Updated dependencies [1f4db8c]
+  - @stonecrop/atable@0.65.1
+  - @stonecrop/aform@0.65.1
+  - @stonecrop/schema@0.65.1
+
+## 0.65.0
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.0
+  - @stonecrop/atable@0.65.0
+  - @stonecrop/schema@0.65.0
+
+## 0.64.13
+
+### Patch Changes
+
+- fbf9f62: A record whose doctype's workflow lists no states now offers the actions its state allows, Save included; before, it offered only its stateless commands, unless it was a new record with an empty `states` list.
+- @stonecrop/aform@0.64.13
+  - @stonecrop/atable@0.64.13
+  - @stonecrop/schema@0.64.13
+
+## 0.64.12
+
+### Patch Changes
+
+- Updated dependencies [c89fc9f]
+  - @stonecrop/aform@0.64.12
+  - @stonecrop/atable@0.64.12
+  - @stonecrop/schema@0.64.12
+
 ## 0.64.11
 
 ### Patch Changes

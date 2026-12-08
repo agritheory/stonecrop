@@ -23,7 +23,9 @@ export default defineConfig({
 			formats: ['es'],
 		},
 		rollupOptions: {
-			external: ['vue'],
+			// Monaco and its `?worker` imports stay for the app's own build to bundle, so the version an
+			// app installs is the version that runs.
+			external: ['vue', /^monaco-editor(\/|$)/],
 			output: {
 				assetFileNames: 'assets/[name].[ext]',
 				globals: {

@@ -260,11 +260,10 @@ export type TriggerDefinition = z.infer<typeof TriggerDefinition>
 /**
  * Whether a workflow action may run from `currentState`.
  *
- * Single source of truth for the "is this action available here" rule, shared by
- * the frontend (`getAvailableTransitions`) and the server-side dispatch guard so
- * the two can never disagree. Empty or absent `allowedStates` means the action is
- * available in ALL states — a plain `allowedStates.includes(currentState)` would
- * wrongly block such actions everywhere.
+ * The check the server-side dispatch guard makes on a saved record; the frontend's
+ * `getAvailableTransitions` and `getAvailableCommands` make it too. Empty or absent
+ * `allowedStates` means the action is available in ALL states — a plain
+ * `allowedStates.includes(currentState)` would wrongly block such actions everywhere.
  *
  * @public
  */

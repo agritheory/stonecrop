@@ -1,5 +1,43 @@
 # Change Log - @stonecrop/aform
 
+## 0.65.1
+
+### Patch Changes
+
+- Updated dependencies [1f4db8c]
+  - @stonecrop/atable@0.65.1
+  - @stonecrop/schema@0.65.1
+  - @stonecrop/themes@0.65.1
+  - @stonecrop/utilities@0.65.1
+
+## 0.65.0
+
+### Patch Changes
+
+- @stonecrop/atable@0.65.0
+  - @stonecrop/schema@0.65.0
+  - @stonecrop/themes@0.65.0
+  - @stonecrop/utilities@0.65.0
+
+## 0.64.13
+
+### Patch Changes
+
+- @stonecrop/atable@0.64.13
+  - @stonecrop/schema@0.64.13
+  - @stonecrop/themes@0.64.13
+  - @stonecrop/utilities@0.64.13
+
+## 0.64.12
+
+### Patch Changes
+
+- c89fc9f: A screen reader announces each part of a time field by name. The hours, minutes and seconds boxes and the AM/PM choice are each named with the part and the field's label, as "Delivery Time minutes", where only the hours box was named before. The hours box is now named "Delivery Time hours" rather than "Delivery Time", so a test that finds the field by its label needs updating. Without a label, as in a date picker's time, they are named "Hours", "Minutes", "Seconds" and "AM or PM". The colons between the boxes are no longer read out.
+- @stonecrop/atable@0.64.12
+  - @stonecrop/schema@0.64.12
+  - @stonecrop/themes@0.64.12
+  - @stonecrop/utilities@0.64.12
+
 ## 0.64.11
 
 ### Patch Changes

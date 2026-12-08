@@ -166,10 +166,16 @@ export function useTablePagination(options: UseTablePaginationOptions): TablePag
 			return
 		}
 		if (options.getRecords && serverHasMore.value) {
+			const heldBefore = heldRows.value.length
 			await fetchFromServer({ offset: lastFetchOffset.value + lastPageLength.value })
+			if (error.value) {
+				return
+			}
 			await nextTick()
-			// Parent/HST grows rows; show the newly appended tail.
-			windowIndex.value = Math.max(0, windowCount.value - 1)
+			// Parent/HST grows rows; show the window holding the first newly appended row, not the
+			// last window, which would skip the rows in between when a server page spans several windows.
+			const firstNewWindow = Math.floor(heldBefore / effectivePageSize.value)
+			windowIndex.value = Math.min(firstNewWindow, Math.max(0, windowCount.value - 1))
 		}
 	}
 

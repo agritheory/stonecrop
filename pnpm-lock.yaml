@@ -272,8 +272,8 @@ catalogs:
       specifier: ^29.1.1
       version: 29.1.1
     monaco-editor:
-      specifier: ^0.55.1
-      version: 0.55.1
+      specifier: ^0.58.0
+      version: 0.58.0
     nuxt:
       specifier: ^4.4.8
       version: 4.6.4
@@ -608,12 +608,9 @@ importers:
 
   code_editor:
     dependencies:
-      '@monaco-editor/loader':
-        specifier: ^1.7.0
-        version: 1.7.0
       monaco-editor:
         specifier: 'catalog:'
-        version: 0.55.1
+        version: 0.58.0
     devDependencies:
       '@microsoft/api-extractor':
         specifier: 'catalog:'
@@ -983,9 +980,6 @@ importers:
       graphql:
         specifier: 'catalog:'
         version: 16.15.0
-      monaco-editor:
-        specifier: 'catalog:'
-        version: 0.55.1
       nuxt:
         specifier: 'catalog:'
         version: 4.6.4(4d0ea8ae169ca6ab195c8d280ee3e4e9)
@@ -2796,9 +2790,6 @@ packages:
 
   '@miragejs/pretender-node-polyfill@0.1.2':
     resolution: {integrity: sha512-M/BexG/p05C5lFfMunxo/QcgIJnMT2vDVCd00wNqK2ImZONIlEETZwWJu1QtLxtmYlSHlCFl3JNzp0tLe7OJ5g==}
-
-  '@monaco-editor/loader@1.7.0':
-    resolution: {integrity: sha512-gIwR1HrJrrx+vfyOhYmCZ0/JcWqG5kbfG7+d3f/C1LXk2EvzAbHSg3MQ5lO2sMlo9izoAZ04shohfKLVT6crVA==}
 
   '@n1ru4l/push-pull-async-iterable-iterator@3.2.0':
     resolution: {integrity: sha512-3fkKj25kEjsfObL6IlKPAlHYPq/oYwUkkQ03zsTTiDjD7vg/RxjdiLeCydqtxHZP0JgsXL3D/X5oAkMGzuUp/Q==}
@@ -5002,6 +4993,9 @@ packages:
   '@volar/typescript@2.4.28':
     resolution: {integrity: sha512-Ja6yvWrbis2QtN4ClAKreeUZPVYMARDYZl9LMEv1iQ1QdepB6wn0jTRxA9MftYmYa4DQ4k/DaSZpFPUfxl8giw==}
 
+  '@vscode/diff@0.0.2-145':
+    resolution: {integrity: sha512-atPcmNrAU4B8OsbrmqYlHbZREt//m8z52o400YA8uuvq3Be5wnmIhLoLqhMum7Jv7kRC0FE+m3WAUbaZF681wg==}
+
   '@vue-flow/core@1.48.2':
     resolution: {integrity: sha512-raxhgKWE+G/mcEvXJjGFUDYW9rAI3GOtiHR3ZkNpwBWuIaCC1EYiBmKGwJOoNzVFgwO7COgErnK7i08i287AFA==}
     peerDependencies:
@@ -6088,8 +6082,8 @@ packages:
     resolution: {integrity: sha512-cgwlv/1iFQiFnU96XXgROh8xTeetsnJiDsTc7TYCLFd9+/WNkIqPTxiM/8pSd8VIrhXGTf1Ny1q1hquVqDJB5w==}
     engines: {node: '>= 4'}
 
-  dompurify@3.2.7:
-    resolution: {integrity: sha512-WhL/YuveyGXJaerVlMYGWhvQswa7myDG17P7Vu65EWC05o8vfeNbvNf4d/BOvH99+ZW+LlQsc1GDKMa1vNK6dw==}
+  dompurify@3.4.17:
+    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
 
   domutils@3.2.2:
     resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
@@ -7788,8 +7782,8 @@ packages:
   monaco-editor@0.52.2:
     resolution: {integrity: sha512-GEQWEZmfkOGLdd3XK8ryrfWz3AIP8YymVXiPHEdewrUq7mh0qrKrfHLNCXcbB6sTnMLnOZ3ztSiKcciFUkIJwQ==}
 
-  monaco-editor@0.55.1:
-    resolution: {integrity: sha512-jz4x+TJNFHwHtwuV9vA9rMujcZRb0CEilTEwG2rRSpe/A7Jdkuj8xPKttCgOh+v/lkHy7HsZ64oj+q3xoAFl9A==}
+  monaco-editor@0.58.0:
+    resolution: {integrity: sha512-Lj5hlfT4zdM5GSG9VxTHslWnwibGBvO6d9Mq/+9zmb1CkTZnib4+uAZUKl1zg+tMHRgY2OGax6hHKZNBtldR1g==}
 
   monaco-graphql@1.8.0:
     resolution: {integrity: sha512-rWvWUpJdtpTu6YF2qgeaR2HnGPFthUJKSposB38f5wtBKwHlISYZHZLD/LukoMWDEyegNLOF/1bPMRs0SZrNzA==}
@@ -9128,9 +9122,6 @@ packages:
   stable-hash-x@0.2.0:
     resolution: {integrity: sha512-o3yWv49B/o4QZk5ZcsALc6t0+eCelPc44zZsLtCQnZPDwFpDYSWcDnrv2TtMmMbQ7uKo3J0HTURCqckw23czNQ==}
     engines: {node: '>=12.0.0'}
-
-  state-local@1.0.7:
-    resolution: {integrity: sha512-HTEHMNieakEnoe33shBYcZ7NX83ACUjCu8c40iOGEZsngj9zRnkqS9j1pqQPXwobB0ZcVTk27REb7COQ0UR59w==}
 
   statuses@2.0.2:
     resolution: {integrity: sha512-DvEy55V3DB7uknRo+4iOGT5fP1slR8wQohVdknigZPMpMstaKJQWhwiYBACJE3Ul2pTnATihhBYnRhZQHGBiRw==}
@@ -11858,10 +11849,6 @@ snapshots:
 
   '@miragejs/pretender-node-polyfill@0.1.2': {}
 
-  '@monaco-editor/loader@1.7.0':
-    dependencies:
-      state-local: 1.0.7
-
   '@n1ru4l/push-pull-async-iterable-iterator@3.2.0': {}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
@@ -14437,6 +14424,8 @@ snapshots:
       path-browserify: 1.0.1
       vscode-uri: 3.1.0
 
+  '@vscode/diff@0.0.2-145': {}
+
   '@vue-flow/core@1.48.2(vue@3.5.46(typescript@6.0.3))':
     dependencies:
       '@vueuse/core': 10.11.1(vue@3.5.46(typescript@6.0.3))
@@ -15551,7 +15540,7 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
 
-  dompurify@3.2.7:
+  dompurify@3.4.17:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
@@ -17612,9 +17601,10 @@ snapshots:
 
   monaco-editor@0.52.2: {}
 
-  monaco-editor@0.55.1:
+  monaco-editor@0.58.0:
     dependencies:
-      dompurify: 3.2.7
+      '@vscode/diff': 0.0.2-145
+      dompurify: 3.4.17
       marked: 14.0.0
 
   monaco-graphql@1.8.0(graphql@16.15.0)(monaco-editor@0.52.2)(prettier@3.9.6):
@@ -19509,8 +19499,6 @@ snapshots:
 
   stable-hash-x@0.2.0: {}
 
-  state-local@1.0.7: {}
-
   statuses@2.0.2: {}
 
   std-env@3.10.0: {}
@@ -20751,7 +20739,6 @@ time:
   '@microsoft/api-extractor-model@7.33.11': '2026-08-20T00:22:55.436Z'
   '@microsoft/api-extractor@7.59.0': '2026-08-21T15:20:49.135Z'
   '@miragejs/graphql@0.1.13': '2021-07-30T12:00:33.273Z'
-  '@monaco-editor/loader@1.7.0': '2025-11-21T07:15:47.432Z'
   '@nuxt/content@3.16.0': '2026-08-27T13:24:48.768Z'
   '@nuxt/devtools@3.4.4': '2026-10-19T01:29:48.941Z'
   '@nuxt/eslint-config@1.17.0': '2026-08-06T01:29:11.296Z'
@@ -20796,7 +20783,7 @@ time:
   jsonwebtoken@9.0.3: '2025-12-04T10:27:57.257Z'
   madr@4.0.0: '2024-09-17T10:59:49.747Z'
   miragejs@0.1.48: '2023-10-30T11:25:14.507Z'
-  monaco-editor@0.55.1: '2025-11-20T20:26:31.188Z'
+  monaco-editor@0.58.0: '2026-11-23T15:05:54.363Z'
   nitropack@2.14.0: '2026-11-23T20:16:19.544Z'
   nuxt-graphql-middleware@5.5.1: '2026-11-26T11:27:00.123Z'
   nuxt@4.6.4: '2026-11-02T20:48:01.226Z'

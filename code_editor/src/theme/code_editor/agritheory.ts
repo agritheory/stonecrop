@@ -1,4 +1,4 @@
-import { editor } from 'monaco-editor'
+import type { editor } from 'monaco-editor'
 
 // picked from https://bitwiser.in/monaco-themes/
 // currently set to: Github Light

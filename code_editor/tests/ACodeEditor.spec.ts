@@ -13,7 +13,7 @@ import ACodeEditor from '../src/components/ACodeEditor.vue'
 // Monaco's TS worker run getSyntacticDiagnostics without "Could not find source file"
 // (see ACodeEditor.vue) is a real-worker behavior a mock cannot prove. Proving it would
 // need a browser-mode integration test, which is out of scope for these unit tests.
-const { mockEditorInstance, mockModel, mockMonaco, mockLoader } = vi.hoisted(() => {
+const { mockEditorInstance, mockModel, mockMonaco, mockLoadMonaco } = vi.hoisted(() => {
 	const hoistedModel = { dispose: vi.fn() }
 	const hoistedEditorInstance = {
 		getValue: vi.fn(() => ''),
@@ -31,9 +31,8 @@ const { mockEditorInstance, mockModel, mockMonaco, mockLoader } = vi.hoisted(() 
 			defineTheme: vi.fn(),
 			setTheme: vi.fn(),
 		},
-		// Mirrors what `loader.init()` actually resolves with: the `vs/editor/editor.main` AMD exports,
-		// which carry `typescript` at the top level. Verified against monaco 0.55.1 in a browser —
-		// `languages.typescript` is the same object, but it is deprecated and typed as a tombstone.
+		// Mirrors what `import('monaco-editor')` resolves with: 0.58's ESM entry exports `typescript` at
+		// the top level (`esm/vs/index.js`); `languages.typescript` is deprecated and typed as a tombstone.
 		languages: {},
 		typescript: {
 			javascriptDefaults: {
@@ -43,19 +42,21 @@ const { mockEditorInstance, mockModel, mockMonaco, mockLoader } = vi.hoisted(() 
 			ScriptTarget: { ES2020: 7 },
 		},
 	}
-	const hoistedLoader = {
-		init: vi.fn(() => Promise.resolve(hoistedMonaco)),
-		config: vi.fn(),
-	}
 	return {
 		mockEditorInstance: hoistedEditorInstance,
 		mockModel: hoistedModel,
 		mockMonaco: hoistedMonaco,
-		mockLoader: hoistedLoader,
+		mockLoadMonaco: vi.fn(() => Promise.resolve(hoistedMonaco)),
 	}
 })
 
-vi.mock('@monaco-editor/loader', () => ({ default: mockLoader }))
+vi.mock('../src/monaco/loadMonaco', () => ({ loadMonaco: mockLoadMonaco }))
+
+// The component imports Monaco's loader dynamically on mount, so wait for that import before the promises.
+const settle = async () => {
+	await vi.dynamicImportSettled()
+	await flushPromises()
+}
 
 describe('ACodeEditor', { tag: 'component' }, () => {
 	beforeEach(() => {
@@ -68,14 +69,14 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		mockMonaco.editor.create.mockReturnValue(mockEditorInstance)
 		mockMonaco.editor.createModel.mockReturnValue(mockModel)
 		mockMonaco.Uri.parse.mockImplementation((uri: string) => uri)
-		mockLoader.init.mockResolvedValue(mockMonaco)
+		mockLoadMonaco.mockResolvedValue(mockMonaco)
 	})
 
 	it('creates the model with the correct value, language, and file extension', async () => {
 		mount(ACodeEditor, {
 			props: { modelValue: 'console.log("hello")', schema: { language: 'typescript' } },
 		})
-		await flushPromises()
+		await settle()
 		// value + language + the .ts extension live on createModel now; create receives the model.
 		expect(mockMonaco.editor.createModel).toHaveBeenCalledWith(
 			'console.log("hello")',
@@ -92,7 +93,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		mount(ACodeEditor, {
 			props: { modelValue: '{ "foo": "bar" }', schema: { language: 'json' } },
 		})
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.createModel).toHaveBeenCalledWith(
 			'{ "foo": "bar" }',
 			'json',
@@ -102,13 +103,13 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('uses a .py model extension for python', async () => {
 		mount(ACodeEditor, { props: { language: 'python' } })
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.createModel).toHaveBeenCalledWith('', 'python', expect.stringMatching(/\.py$/))
 	})
 
 	it('falls back to a .js model extension for other languages', async () => {
 		mount(ACodeEditor, { props: { language: 'javascript' } })
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.createModel).toHaveBeenCalledWith('', 'javascript', expect.stringMatching(/\.js$/))
 	})
 
@@ -116,13 +117,13 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		// `language` is the only thing that says which kind of code this is, so there is nothing to
 		// infer from — plaintext highlights nothing rather than highlighting it wrong.
 		mount(ACodeEditor, { props: { modelValue: 'some text' } })
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.createModel).toHaveBeenCalledWith('some text', 'plaintext', expect.any(String))
 	})
 
 	it("prefers the field's own language over the language prop", async () => {
 		mount(ACodeEditor, { props: { schema: { language: 'json' }, language: 'python' } })
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.createModel).toHaveBeenCalledWith('', 'json', expect.stringMatching(/\.json$/))
 	})
 
@@ -133,7 +134,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		// The counter must be module-scoped so every instance gets a unique URI.
 		mount(ACodeEditor, { props: { language: 'javascript' } })
 		mount(ACodeEditor, { props: { language: 'javascript' } })
-		await flushPromises()
+		await settle()
 		const uris = mockMonaco.editor.createModel.mock.calls.map(call => call[2])
 		expect(uris).toHaveLength(2)
 		expect(new Set(uris).size).toBe(2)
@@ -141,7 +142,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('defines and applies the theme before creating the editor', async () => {
 		mount(ACodeEditor)
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.defineTheme).toHaveBeenCalledWith('agritheory', expect.any(Object))
 		expect(mockMonaco.editor.setTheme).toHaveBeenCalledWith('agritheory')
 		expect(mockMonaco.editor.create).toHaveBeenCalled()
@@ -152,16 +153,10 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		expect(setOrder).toBeLessThan(createOrder)
 	})
 
-	it('configures the Monaco loader path when vsPath is provided', async () => {
-		mount(ACodeEditor, { props: { vsPath: '/custom/vs' } })
-		await flushPromises()
-		expect(mockLoader.config).toHaveBeenCalledWith({ paths: { vs: '/custom/vs' } })
-	})
-
 	it('registers extra libs and enables JS type-checking when extraLibs is provided', async () => {
 		const libs = 'declare const record: Record<string, unknown>'
 		mount(ACodeEditor, { props: { extraLibs: libs, language: 'javascript' } })
-		await flushPromises()
+		await settle()
 		const jsDefaults = mockMonaco.typescript.javascriptDefaults
 		expect(jsDefaults.addExtraLib).toHaveBeenCalledWith(libs, 'ts:stonecrop.d.ts')
 		expect(jsDefaults.setCompilerOptions).toHaveBeenCalledWith(expect.objectContaining({ checkJs: true }))
@@ -169,7 +164,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('emits update:modelValue when editor content changes', async () => {
 		const wrapper = mount(ACodeEditor, { props: { modelValue: '' } })
-		await flushPromises()
+		await settle()
 		// The callback registered with onDidChangeModelContent is captured in mock.calls[0][0]
 		const contentChangeCb = mockEditorInstance.onDidChangeModelContent.mock.calls[0][0] as () => void
 		mockEditorInstance.getValue.mockReturnValue('new content')
@@ -179,7 +174,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('calls setValue when modelValue changes externally', async () => {
 		const wrapper = mount(ACodeEditor, { props: { modelValue: 'initial' } })
-		await flushPromises()
+		await settle()
 		mockEditorInstance.getValue.mockReturnValue('initial')
 		await wrapper.setProps({ modelValue: 'externally updated' })
 		expect(mockEditorInstance.setValue).toHaveBeenCalledWith('externally updated')
@@ -187,7 +182,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('does not call setValue when the change originates from the editor itself', async () => {
 		const wrapper = mount(ACodeEditor, { props: { modelValue: 'initial' } })
-		await flushPromises()
+		await settle()
 		// Clear the post-init sync call (getValue returns '' so setValue('initial') was already called once)
 		mockEditorInstance.setValue.mockClear()
 		const contentChangeCb = mockEditorInstance.onDidChangeModelContent.mock.calls[0][0] as () => void
@@ -211,7 +206,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 		it('accepts the object without a prop type warning', async () => {
 			const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 			mount(ACodeEditor, { props: { modelValue: { a: 1 }, schema: { language: 'json' } } })
-			await flushPromises()
+			await settle()
 			const propWarnings = warn.mock.calls.filter(([message]) => String(message).includes('Invalid prop'))
 			warn.mockRestore()
 			expect(propWarnings).toEqual([])
@@ -219,21 +214,21 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 		it('leaves the editor alone once the model shows the object as text', async () => {
 			mount(ACodeEditor, { props: { modelValue: { a: 1 }, schema: { language: 'json' } } })
-			await flushPromises()
+			await settle()
 			expect(mockMonaco.editor.createModel).toHaveBeenCalledWith('{\n  "a": 1\n}', 'json', expect.any(String))
 			expect(mockEditorInstance.setValue).not.toHaveBeenCalled()
 		})
 
 		it('shows an object arriving after load as text', async () => {
 			const wrapper = mount(ACodeEditor, { props: { modelValue: '{}', schema: { language: 'json' } } })
-			await flushPromises()
+			await settle()
 			await wrapper.setProps({ modelValue: { b: 2 } })
 			expect(mockEditorInstance.setValue).toHaveBeenCalledWith('{\n  "b": 2\n}')
 		})
 
 		it('does not reset the editor when an arriving object matches its text', async () => {
 			const wrapper = mount(ACodeEditor, { props: { modelValue: '{\n  "b": 2\n}', schema: { language: 'json' } } })
-			await flushPromises()
+			await settle()
 			await wrapper.setProps({ modelValue: { b: 2 } })
 			expect(mockEditorInstance.setValue).not.toHaveBeenCalled()
 		})
@@ -241,7 +236,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('sets readOnly: true when mode is read', async () => {
 		mount(ACodeEditor, { props: { mode: 'read' } })
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.create).toHaveBeenCalledWith(
 			expect.any(HTMLElement),
 			expect.objectContaining({ readOnly: true })
@@ -250,7 +245,7 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('sets readOnly: true when mode is display', async () => {
 		mount(ACodeEditor, { props: { mode: 'display' } })
-		await flushPromises()
+		await settle()
 		expect(mockMonaco.editor.create).toHaveBeenCalledWith(
 			expect.any(HTMLElement),
 			expect.objectContaining({ readOnly: true })
@@ -259,14 +254,26 @@ describe('ACodeEditor', { tag: 'component' }, () => {
 
 	it('toggles readOnly when the mode prop changes after mount', async () => {
 		const wrapper = mount(ACodeEditor, { props: { mode: 'edit' } })
-		await flushPromises()
+		await settle()
 		await wrapper.setProps({ mode: 'read' })
 		expect(mockEditorInstance.updateOptions).toHaveBeenCalledWith({ readOnly: true })
 	})
 
+	it('builds no editor when it is unmounted before Monaco has loaded', async () => {
+		let finishLoading!: (monaco: typeof mockMonaco) => void
+		mockLoadMonaco.mockReturnValueOnce(new Promise(resolve => (finishLoading = resolve)))
+		const wrapper = mount(ACodeEditor)
+		await settle()
+		wrapper.unmount()
+		finishLoading(mockMonaco)
+		await settle()
+		expect(mockMonaco.editor.createModel).not.toHaveBeenCalled()
+		expect(mockMonaco.editor.create).not.toHaveBeenCalled()
+	})
+
 	it('disposes the editor and its model on unmount', async () => {
 		const wrapper = mount(ACodeEditor)
-		await flushPromises()
+		await settle()
 		wrapper.unmount()
 		expect(mockModel.dispose).toHaveBeenCalledOnce()
 		expect(mockEditorInstance.dispose).toHaveBeenCalledOnce()

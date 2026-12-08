@@ -7,6 +7,7 @@
 			<input
 				:id="uuid"
 				v-model="timeData.hours"
+				:aria-label="partLabel('hours')"
 				type="text"
 				inputmode="numeric"
 				:disabled="mode === 'read'"
@@ -16,9 +17,10 @@
 				@keydown.enter.prevent="confirmTime"
 				@keydown.up.prevent="tick('hours')"
 				@keydown.down.prevent="tick('hours', -1)" />
-			<span class="colon">:</span>
+			<span class="colon" aria-hidden="true">:</span>
 			<input
 				v-model="timeData.minutes"
+				:aria-label="partLabel('minutes')"
 				type="text"
 				inputmode="numeric"
 				:disabled="mode === 'read'"
@@ -28,10 +30,11 @@
 				@keydown.enter.prevent="confirmTime"
 				@keydown.up.prevent="tick('minutes')"
 				@keydown.down.prevent="tick('minutes', -1)" />
-			<span v-if="useSeconds" class="colon">:</span>
+			<span v-if="useSeconds" class="colon" aria-hidden="true">:</span>
 			<input
 				v-if="useSeconds"
 				v-model="timeData.seconds"
+				:aria-label="partLabel('seconds')"
 				type="text"
 				inputmode="numeric"
 				:disabled="mode === 'read'"
@@ -45,6 +48,7 @@
 				v-if="!allowMilitaryTime"
 				ref="meridiem-selector"
 				v-model="meridiem"
+				:aria-label="partLabel('AM or PM')"
 				class="aform-select meridiem-selector"
 				:disabled="mode === 'read'"
 				@change="confirmTime">
@@ -114,6 +118,10 @@ const emit = defineEmits<{
 		},
 	]
 }>()
+
+// Each box's accessible name: its part with the field's label, as "Delivery Time minutes". The label element
+// names only the hours box it points at, so without this the other boxes and the AM/PM choice have no name.
+const partLabel = (part: string) => (label ? `${label} ${part}` : part.charAt(0).toUpperCase() + part.slice(1))
 
 const meridiemSelector = useTemplateRef<HTMLSelectElement>('meridiem-selector')
 

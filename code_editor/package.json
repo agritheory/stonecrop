@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/code-editor",
-	"version": "0.64.11",
+	"version": "0.65.1",
 	"description": "Monaco-based code editor component for Stonecrop",
 	"keywords": [
 		"code-editor",
@@ -56,7 +56,6 @@
 		"test:watch": "vp test"
 	},
 	"dependencies": {
-		"@monaco-editor/loader": "^1.7.0",
 		"monaco-editor": "catalog:"
 	},
 	"devDependencies": {
