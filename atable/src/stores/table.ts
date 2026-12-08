@@ -852,7 +852,67 @@ export const createTableStore = (initData: {
 		// Row action methods
 
 		/**
+		 * Renumber what points at rows by their places after rows were added, removed or moved: tree
+		 * rows' `parent`, and the modified and expand states kept by row index. Without it, a row
+		 * added above a tree's later rows leaves them naming the row before their parent as theirs.
+		 *
+		 * A row whose parent was removed moves up to that parent's own parent, one level shallower.
+		 * Rows are replaced rather than changed in place, as they are the host's own objects.
+		 * @param newIndexOf - A row's index before the change to its index after, or undefined for a
+		 * removed row
+		 * @param oldParentOf - A row's parent before the change, by its index then; used to lift the
+		 * children of a removed row
+		 */
+		const reindexRows = (
+			newIndexOf: (oldIndex: number) => number | undefined,
+			oldParentOf: (oldIndex: number) => number | undefined = () => undefined
+		) => {
+			// The nearest ancestor that is still there, after the change, and how many levels were lost.
+			const keptAncestor = (oldIndex: number) => {
+				let ancestor: number | undefined = oldIndex
+				let lost = 0
+				const seen = new Set<number>()
+				while (ancestor !== undefined && newIndexOf(ancestor) === undefined && !seen.has(ancestor)) {
+					seen.add(ancestor)
+					ancestor = oldParentOf(ancestor)
+					lost += 1
+				}
+				return { parent: ancestor === undefined ? undefined : newIndexOf(ancestor), lost }
+			}
+
+			rows.value.forEach((row, index) => {
+				if (row.parent === null || row.parent === undefined) return
+				const { parent, lost } = keptAncestor(row.parent)
+				if (parent === row.parent && lost === 0) return
+				const renumbered: TableRow = { ...row, parent }
+				if (parent === undefined) delete renumbered.parent
+				if (lost > 0 && row.indent) renumbered.indent = Math.max(0, row.indent - lost)
+				rows.value[index] = renumbered
+			})
+
+			const remap = <T>(byIndex: Record<number, T>) => {
+				const remapped: Record<number, T> = {}
+				for (const [key, value] of Object.entries(byIndex)) {
+					const newIndex = newIndexOf(Number(key))
+					if (newIndex !== undefined) remapped[newIndex] = value
+				}
+				return remapped
+			}
+			rowModifications.value = remap(rowModifications.value)
+			rowExpandStates.value = remap(rowExpandStates.value)
+		}
+
+		/**
+		 * Renumber after one row was put in at `index`, pushing the rows from there down by one. The
+		 * new row's own parent, like every other row's, names a row by its index before the insert.
+		 */
+		const reindexAfterInsert = (index: number) => reindexRows(oldIndex => (oldIndex >= index ? oldIndex + 1 : oldIndex))
+
+		/**
 		 * Add a new row to the table.
+		 *
+		 * On a tree table, rows after the new one keep their parents. The new row has the parent
+		 * `rowData` gives it, if any, by that row's index before the insert.
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @param position - Where to insert the row: 'start', 'end', or a specific index
 		 * @returns The index of the newly added row
@@ -865,20 +925,34 @@ export const createTableStore = (initData: {
 			let insertIndex: number
 			if (position === 'start') {
 				insertIndex = 0
-				rows.value.unshift(newRow)
 			} else if (position === 'end') {
 				insertIndex = rows.value.length
-				rows.value.push(newRow)
 			} else {
 				insertIndex = Math.max(0, Math.min(position, rows.value.length))
-				rows.value.splice(insertIndex, 0, newRow)
 			}
+			rows.value.splice(insertIndex, 0, newRow)
+			reindexAfterInsert(insertIndex)
 
 			return insertIndex
 		}
 
 		/**
+		 * The parent and indent a row put in next to `rowIndex` takes on a tree table, so it lands
+		 * beside that row rather than at the root between its siblings. Nothing elsewhere.
+		 */
+		const siblingOf = (rowIndex: number): Partial<TableRow> => {
+			const row = rows.value[rowIndex]
+			if (!isTreeView.value || !row) return {}
+			const sibling: Partial<TableRow> = {}
+			if (row.parent !== null && row.parent !== undefined) sibling.parent = row.parent
+			if (row.indent) sibling.indent = row.indent
+			return sibling
+		}
+
+		/**
 		 * Delete a row from the table.
+		 *
+		 * On a tree table, the deleted row's children move up to its own parent.
 		 * @param rowIndex - The index of the row to delete
 		 * @returns The deleted row, or null if the index was invalid
 		 */
@@ -887,42 +961,21 @@ export const createTableStore = (initData: {
 				return null
 			}
 
+			const oldParents = rows.value.map(row => row.parent ?? undefined)
 			const [deletedRow] = rows.value.splice(rowIndex, 1)
-
-			// Clean up row modifications tracking for the deleted row
-			delete rowModifications.value[rowIndex]
-			delete rowExpandStates.value[rowIndex]
-
-			// Shift modification/expand state indices for rows after the deleted one
-			const newModifications: Record<number, boolean> = {}
-			const newExpandStates: Record<number, { childrenOpen?: boolean; expanded?: boolean }> = {}
-
-			for (const [key, value] of Object.entries(rowModifications.value)) {
-				const idx = parseInt(key)
-				if (idx > rowIndex) {
-					newModifications[idx - 1] = value
-				} else {
-					newModifications[idx] = value
-				}
-			}
-
-			for (const [key, value] of Object.entries(rowExpandStates.value)) {
-				const idx = parseInt(key)
-				if (idx > rowIndex) {
-					newExpandStates[idx - 1] = value
-				} else {
-					newExpandStates[idx] = value
-				}
-			}
-
-			rowModifications.value = newModifications
-			rowExpandStates.value = newExpandStates
+			reindexRows(
+				oldIndex => (oldIndex === rowIndex ? undefined : oldIndex > rowIndex ? oldIndex - 1 : oldIndex),
+				oldIndex => oldParents[oldIndex]
+			)
 
 			return deletedRow
 		}
 
 		/**
 		 * Duplicate a row in the table.
+		 *
+		 * The copy goes right after the original, under the same parent; the original's children
+		 * stay with it.
 		 * @param rowIndex - The index of the row to duplicate
 		 * @returns The index of the new duplicated row, or -1 if the index was invalid
 		 */
@@ -935,37 +988,45 @@ export const createTableStore = (initData: {
 			const originalRow = rows.value[rowIndex]
 			const duplicatedRow: TableRow = JSON.parse(JSON.stringify(originalRow))
 
-			// Insert the duplicated row after the original
+			// Insert the duplicated row after the original. Its parent is the original's, which comes
+			// before it and so keeps its index.
 			const newIndex = rowIndex + 1
 			rows.value.splice(newIndex, 0, duplicatedRow)
+			reindexAfterInsert(newIndex)
 
 			return newIndex
 		}
 
 		/**
 		 * Insert a new row above the specified row.
+		 *
+		 * On a tree table, the new row goes under the same parent as that row.
 		 * @param rowIndex - The index of the row to insert above
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @returns The index of the newly inserted row
 		 */
 		const insertRowAbove = (rowIndex: number, rowData?: Partial<TableRow>): number => {
 			const insertIndex = Math.max(0, rowIndex)
-			return addRow(rowData, insertIndex)
+			return addRow({ ...siblingOf(rowIndex), ...rowData }, insertIndex)
 		}
 
 		/**
 		 * Insert a new row below the specified row.
+		 *
+		 * On a tree table, the new row goes under the same parent as that row.
 		 * @param rowIndex - The index of the row to insert below
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @returns The index of the newly inserted row
 		 */
 		const insertRowBelow = (rowIndex: number, rowData?: Partial<TableRow>): number => {
 			const insertIndex = Math.min(rowIndex + 1, rows.value.length)
-			return addRow(rowData, insertIndex)
+			return addRow({ ...siblingOf(rowIndex), ...rowData }, insertIndex)
 		}
 
 		/**
 		 * Move a row from one position to another.
+		 *
+		 * On a tree table, every row keeps its parent, the moved row included.
 		 * @param fromIndex - The current index of the row to move
 		 * @param toIndex - The target index to move the row to
 		 * @returns true if the move was successful, false otherwise
@@ -982,59 +1043,16 @@ export const createTableStore = (initData: {
 				return false
 			}
 
-			// Remove the row from its current position
 			const [movedRow] = rows.value.splice(fromIndex, 1)
-
-			// Insert at the new position
 			rows.value.splice(toIndex, 0, movedRow)
 
-			// Update row modification and expand state indices
-			const newModifications: Record<number, boolean> = {}
-			const newExpandStates: Record<number, { childrenOpen?: boolean; expanded?: boolean }> = {}
-
-			for (const [key, value] of Object.entries(rowModifications.value)) {
-				const idx = parseInt(key)
-				let newIdx = idx
-
-				if (idx === fromIndex) {
-					// The moved row
-					newIdx = toIndex
-				} else if (fromIndex < toIndex) {
-					// Moving down: rows between fromIndex and toIndex shift up
-					if (idx > fromIndex && idx <= toIndex) {
-						newIdx = idx - 1
-					}
-				} else {
-					// Moving up: rows between toIndex and fromIndex shift down
-					if (idx >= toIndex && idx < fromIndex) {
-						newIdx = idx + 1
-					}
-				}
-
-				newModifications[newIdx] = value
-			}
-
-			for (const [key, value] of Object.entries(rowExpandStates.value)) {
-				const idx = parseInt(key)
-				let newIdx = idx
-
-				if (idx === fromIndex) {
-					newIdx = toIndex
-				} else if (fromIndex < toIndex) {
-					if (idx > fromIndex && idx <= toIndex) {
-						newIdx = idx - 1
-					}
-				} else {
-					if (idx >= toIndex && idx < fromIndex) {
-						newIdx = idx + 1
-					}
-				}
-
-				newExpandStates[newIdx] = value
-			}
-
-			rowModifications.value = newModifications
-			rowExpandStates.value = newExpandStates
+			reindexRows(oldIndex => {
+				if (oldIndex === fromIndex) return toIndex
+				// Moving down: rows between shift up. Moving up: rows between shift down.
+				if (fromIndex < toIndex && oldIndex > fromIndex && oldIndex <= toIndex) return oldIndex - 1
+				if (fromIndex > toIndex && oldIndex >= toIndex && oldIndex < fromIndex) return oldIndex + 1
+				return oldIndex
+			})
 
 			return true
 		}
