@@ -1,7 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs'
 import { readFile, readdir } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { dirname, extname, join } from 'node:path'
+import { dirname, extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
 	addComponent,
@@ -221,27 +220,6 @@ export default defineNuxtModule<ModuleOptions>({
 			}
 		}
 
-		// Serve Monaco's AMD build so the code editor works without CDN access. The AMD build (min/vs)
-		// has its workers pre-bundled, so no separate worker interception is needed. Browsers keep these
-		// files for a year, so the path carries Monaco's version: after an upgrade, a cached fixed-name
-		// file such as `loader.js` would otherwise ask for hashed chunks that no longer exist.
-		const requireFromModule = createRequire(import.meta.url)
-		const monacoPackagePath = requireFromModule.resolve('monaco-editor/package.json')
-		const { version: monacoVersion } = requireFromModule(monacoPackagePath) as { version: string }
-		const monacoPath = `/stonecrop-monaco/${monacoVersion}`
-		nuxt.options.runtimeConfig.public.stonecrop = {
-			...((nuxt.options.runtimeConfig.public.stonecrop as Record<string, unknown>) ?? {}),
-			monacoPath,
-		}
-		nuxt.hook('nitro:config', nitroConfig => {
-			nitroConfig.publicAssets = nitroConfig.publicAssets ?? []
-			nitroConfig.publicAssets.push({
-				dir: join(dirname(monacoPackagePath), 'min'),
-				baseURL: monacoPath,
-				maxAge: 60 * 60 * 24 * 365,
-			})
-		})
-
 		// add the base Stonecrop layout from the module
 		const homepage = resolve('runtime/app/layouts/StonecropHome.vue')
 		if (!nuxtWithHomeLayout.has(nuxt)) {
@@ -372,12 +350,13 @@ export default defineNuxtModule<ModuleOptions>({
 
 			// Pre-bundle the docbuilder's client deps at startup: discovering them on the first
 			// doctype load forces a mid-session re-optimization that has broken the client before
-			// (auto-import collision in code-editor; browserHash bump invalidating in-flight chunks
-			// via schema's zod/graphql). Bare zod/graphql aren't resolvable from the app root, so
-			// list the parent packages, which pull them in.
+			// (browserHash bump invalidating in-flight chunks via schema's zod/graphql). Bare
+			// zod/graphql aren't resolvable from the app root, so list the parent packages, which pull
+			// them in. Not code-editor: its Monaco worker imports (`?worker`) only build outside the
+			// pre-bundler, and its place in `build.transpile` keeps it out.
 			nuxt.options.vite.optimizeDeps = nuxt.options.vite.optimizeDeps || {}
 			nuxt.options.vite.optimizeDeps.include = nuxt.options.vite.optimizeDeps.include || []
-			for (const dep of ['@stonecrop/code-editor', '@stonecrop/schema']) {
+			for (const dep of ['@stonecrop/schema']) {
 				if (!nuxt.options.vite.optimizeDeps.include.includes(dep)) {
 					nuxt.options.vite.optimizeDeps.include.push(dep)
 				}

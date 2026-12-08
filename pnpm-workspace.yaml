@@ -63,7 +63,7 @@ catalog:
   h3: '^1.15.11'
   immutable: '^5.1.4'
   jsdom: '^29.1.1'
-  monaco-editor: '^0.55.1'
+  monaco-editor: '^0.58.0'
   nuxt: '^4.4.8'
   pinia: '^3.0.4'
   playwright: '^1.63.0'

@@ -7,20 +7,19 @@ import { readDistContract } from '../../tools/test-support/dist-contract'
 const packageRoot = resolve(__dirname, '..')
 
 /**
- * code_editor deliberately bundles Monaco rather than externalising it — `external` is `['vue']`
- * alone, though `monaco-editor` and `@monaco-editor/loader` are both runtime dependencies. The
- * expectation below therefore asserts that Monaco stays *in*, which is the opposite of what the
- * other packages assert and the reason this is written down rather than derived from package.json.
+ * Monaco stays external but is reached only through the editor's dynamic import on mount, which this
+ * static walk does not follow, so `vue` is the one external it sees. The Nuxt fixture test covers
+ * Monaco's side: that an app's build bundles Monaco and its workers.
  */
 describe('dist contract', { tags: ['unit'] }, () => {
-	it('leaves vue external and keeps Monaco bundled', () => {
+	it('leaves vue as the only external loaded with the package', () => {
 		const { chunks, bare } = readDistContract(packageRoot)
 		expect(chunks).toBeGreaterThan(0)
 
 		expect(
 			bare,
-			`The set of externals changed. Monaco appearing here means it is no longer bundled, ` +
-				`which breaks consumers that do not install it themselves.`
+			`The set of externals changed. Monaco appearing here means it now loads with the package, ` +
+				`including during server rendering.`
 		).toEqual(['vue'])
 	})
 

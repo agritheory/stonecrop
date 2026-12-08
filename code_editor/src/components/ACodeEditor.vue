@@ -12,8 +12,6 @@ let editorModelCounter = 0
 </script>
 
 <script setup lang="ts">
-import loader from '@monaco-editor/loader'
-import type * as Monaco from 'monaco-editor'
 import type { editor } from 'monaco-editor'
 import { onMounted, onUnmounted, shallowRef, watch } from 'vue'
 import { useTemplateRef } from 'vue'
@@ -30,7 +28,6 @@ const {
 	schema = undefined,
 	language = undefined,
 	options = undefined,
-	vsPath = undefined,
 	extraLibs = undefined,
 	libs = undefined,
 } = defineProps<{
@@ -41,8 +38,6 @@ const {
 	schema?: EditorSchema
 	language?: string
 	options?: editor.IStandaloneEditorConstructionOptions
-	/** Override the Monaco AMD loader path (e.g. for offline/local serving) */
-	vsPath?: string
 	/** TypeScript declaration string added as extra libs for JS type checking */
 	extraLibs?: string
 	/**
@@ -77,15 +72,15 @@ watch(
 )
 
 onMounted(async () => {
-	if (vsPath) loader.config({ paths: { vs: vsPath } })
-
-	const monacoInstance: typeof Monaco = await loader.init()
+	// Imported here, in the browser, so server rendering never loads Monaco or its workers.
+	const { loadMonaco } = await import('../monaco/loadMonaco')
+	const monacoInstance = await loadMonaco()
 	// The field declares its own language; without one, highlight nothing rather than guess.
 	const lang = schema?.language ?? language ?? 'plaintext'
 
 	// `monaco.languages.typescript` is deprecated in favour of this top-level namespace; both name
 	// the same object at runtime, but only this one is typed (the old path is a `{ deprecated: true }`
-	// tombstone). Needs monaco >= 0.53, so a `vsPath` override must serve a matching version.
+	// tombstone).
 	const ts = monacoInstance.typescript
 	if (extraLibs) {
 		ts.javascriptDefaults.addExtraLib(extraLibs, 'ts:stonecrop.d.ts')
@@ -129,7 +124,7 @@ onMounted(async () => {
 
 	editorInstance.value = inst
 
-	// Sync any modelValue change that arrived during the async CDN load
+	// Sync any modelValue change that arrived while Monaco was loading
 	const current = toEditorString(modelValue)
 	if (current !== inst.getValue()) inst.setValue(current)
 })
