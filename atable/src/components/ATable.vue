@@ -523,8 +523,7 @@ const addFirstRow = () => {
 }
 
 // Actions that place a row: on a sorted table they act in the order shown, so the shown order
-// becomes the rows' own order first (#601). Not on tree or Gantt tables, whose parents and arrows
-// point at rows by their places.
+// becomes the rows' own order first (#601), on tree and Gantt tables too (#620).
 const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
@@ -537,7 +536,7 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		return
 	}
 	let reordered = false
-	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
+	if (placingActions.has(actionType) && store.sortState.column !== null) {
 		// The app gets the rows once, after the action below, so the reorder and the action reach
 		// it as one change (and one Undo step).
 		rowIndex = store.applySortOrder(rowIndex)
