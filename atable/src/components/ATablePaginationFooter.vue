@@ -5,7 +5,14 @@
 				<div v-if="firstPageFailed" class="atable-load-failed">
 					<p class="load-error-title">Couldn't load records.</p>
 					<p class="load-error-detail">{{ errorMessage }}</p>
-					<button type="button" class="atable-pagination-btn" :disabled="loading" @click="onRetry">Try again</button>
+					<button
+						ref="retryButton"
+						type="button"
+						class="atable-pagination-btn"
+						:aria-disabled="loading || undefined"
+						@click="onRetry">
+						Try again
+					</button>
 				</div>
 				<p v-else-if="hasMore" class="truncation-note">This is a partial list — more records exist on the server.</p>
 				<p v-else-if="showCompleteNote" ref="completeNote" class="completion-note" tabindex="-1">
@@ -16,7 +23,8 @@
 					<p class="load-error-detail">{{ errorMessage }}</p>
 				</template>
 				<div v-if="showControls && !firstPageFailed" class="atable-pagination-controls">
-					<!-- While a page loads the buttons are aria-disabled, not disabled: a disabled button drops focus. -->
+					<!-- While a page loads the buttons are aria-disabled, not disabled: a disabled button drops focus.
+					     They look disabled and ignore presses until the page arrives. -->
 					<button
 						ref="prevButton"
 						type="button"
@@ -70,43 +78,56 @@ const showControls = computed(() => props.hasNext || props.hasPrev)
 const prevButton = useTemplateRef<HTMLButtonElement>('prevButton')
 const nextButton = useTemplateRef<HTMLButtonElement>('nextButton')
 const completeNote = useTemplateRef<HTMLParagraphElement>('completeNote')
+const retryButton = useTemplateRef<HTMLButtonElement>('retryButton')
 
-const isUsable = (button: HTMLButtonElement | null): button is HTMLButtonElement =>
-	button !== null && button.isConnected && !button.disabled
+const isUsable = (element: HTMLElement | null): element is HTMLElement =>
+	element !== null && element.isConnected && !(element instanceof HTMLButtonElement && element.disabled)
 
-/**
- * Keeps focus on the paging controls after a page turn. When the pressed button has just become
- * disabled (Next on the last page, Previous on the first), focus moves to the other button, or to
- * the completion note when no button is left, rather than falling back to the document body.
- */
-const keepFocus = async (pressed: HTMLButtonElement | null, other: HTMLButtonElement | null) => {
-	await nextTick()
-	if (isUsable(pressed)) {
-		if (document.activeElement !== pressed) pressed.focus()
-	} else if (isUsable(other)) {
-		other.focus()
-	} else {
-		completeNote.value?.focus()
-	}
+/** Whether focus is still on the pressed button, or has dropped to the page because that button went away. */
+const focusStayed = (pressed: HTMLElement) => {
+	const active = document.activeElement
+	return active === null || active === document.body || active === pressed
 }
 
-const runPaging = async (pressed: HTMLButtonElement | null, other: HTMLButtonElement | null, turn: () => unknown) => {
+/**
+ * Runs a read started from one of the footer's buttons and keeps keyboard focus in the footer
+ * afterwards. Once the read lands, focus goes to the first usable candidate: the pressed button
+ * itself when it is still there, otherwise the next best control (the other paging button, or the
+ * completion note when no button is left) rather than falling back to the document body.
+ *
+ * Focus is only moved when it is still on the pressed button or has dropped to the page: if the user
+ * has moved on during a slow read, it is left where they put it.
+ */
+const runWithFocus = async (
+	pressed: HTMLButtonElement | null,
+	run: () => unknown,
+	candidates: () => (HTMLElement | null)[]
+) => {
 	if (props.loading) return
 	const hadFocus = pressed !== null && document.activeElement === pressed
-	await turn()
-	if (hadFocus) await keepFocus(pressed, other)
+	await run()
+	if (!hadFocus) return
+	await nextTick()
+	if (!focusStayed(pressed)) return
+	const target = candidates().find(isUsable)
+	if (target && document.activeElement !== target) target.focus()
 }
 
 const onPrev = () => {
-	void runPaging(prevButton.value, nextButton.value, props.prev)
+	void runWithFocus(prevButton.value, props.prev, () => [prevButton.value, nextButton.value, completeNote.value])
 }
 
 const onNext = () => {
-	void runPaging(nextButton.value, prevButton.value, props.next)
+	void runWithFocus(nextButton.value, props.next, () => [nextButton.value, prevButton.value, completeNote.value])
 }
 
 const onRetry = () => {
-	void props.retry?.()
+	// After a retry that brings rows, focus goes to Load more when there is one; if it fails again, back to Try again.
+	void runWithFocus(
+		retryButton.value,
+		() => props.retry?.(),
+		() => [nextButton.value, retryButton.value]
+	)
 }
 </script>
 
@@ -127,13 +148,10 @@ const onRetry = () => {
 	margin-bottom: 0;
 }
 
-/* Focused only by script, when paging leaves no button to hold focus. */
-.completion-note:focus {
-	outline: none;
-}
-
-.atable-pagination-btn[aria-disabled='true'] {
-	cursor: progress;
+/* Focused by script when paging leaves no button to hold focus; the ring shows where focus went. */
+.completion-note:focus-visible {
+	outline: 2px solid var(--sc-input-active-border-color);
+	outline-offset: 1px;
 }
 
 /* The failed first page stands in for the rows, so it reads as the table's body, not its foot. */
@@ -190,7 +208,7 @@ const onRetry = () => {
 	transition: background-color 0.15s ease;
 }
 
-.atable-pagination-btn:hover:not(:disabled) {
+.atable-pagination-btn:hover:not(:disabled, [aria-disabled='true']) {
 	background: var(--sc-btn-hover);
 }
 
@@ -199,11 +217,17 @@ const onRetry = () => {
 	outline-offset: 1px;
 }
 
-.atable-pagination-btn:disabled {
+/* A button waiting on a page keeps focus, so it is aria-disabled rather than disabled, but looks the same. */
+.atable-pagination-btn:disabled,
+.atable-pagination-btn[aria-disabled='true'] {
 	cursor: not-allowed;
 	background: var(--sc-gray-5);
 	color: var(--sc-gray-50);
 	border-color: var(--sc-gray-20);
 	opacity: 1;
+}
+
+.atable-pagination-btn[aria-disabled='true'] {
+	cursor: progress;
 }
 </style>

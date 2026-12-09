@@ -163,6 +163,64 @@ describe('ATable pagination footer', { tags: ['component'] }, () => {
 			wrapper.unmount()
 		})
 
+		it('leaves focus where the user moved it during a slow read', async () => {
+			const getRecords = vi.fn().mockResolvedValueOnce({ data: makeRows(2), hasMore: true })
+			const wrapper = mount(ATable, {
+				props: { rows: makeRows(2), columns, getRecords, sourceKey: 'task' },
+				attachTo: document.body,
+			})
+			await vi.waitFor(() => expect(getRecords).toHaveBeenCalledOnce())
+			await flushPromises()
+
+			const elsewhere = document.createElement('input')
+			document.body.appendChild(elsewhere)
+
+			let resolvePage!: () => void
+			getRecords.mockImplementationOnce(
+				() =>
+					new Promise(resolve => {
+						resolvePage = () => {
+							void wrapper.setProps({ rows: makeRows(4) })
+							resolve({ data: makeRows(4).slice(2), hasMore: true })
+						}
+					})
+			)
+			await press(wrapper, 1)
+			elsewhere.focus()
+
+			resolvePage()
+			await flushPromises()
+
+			expect(document.activeElement).toBe(elsewhere)
+			elsewhere.remove()
+			wrapper.unmount()
+		})
+
+		it('gives Try again focus back to Load more once the retry brings rows, or keeps it if the retry fails', async () => {
+			const getRecords = vi
+				.fn()
+				.mockRejectedValueOnce(new Error('Server down'))
+				.mockRejectedValueOnce(new Error('Still down'))
+				.mockResolvedValueOnce({ data: makeRows(2), hasMore: true })
+			const wrapper = mount(ATable, {
+				props: { rows: makeRows(2), columns, getRecords, sourceKey: 'task' },
+				attachTo: document.body,
+			})
+			await flushPromises()
+
+			const retry = () => wrapper.findAll('button').find(button => button.text() === 'Try again')!
+			;(retry().element as HTMLButtonElement).focus()
+			await retry().trigger('click')
+			await flushPromises()
+			expect(document.activeElement).toBe(retry().element)
+
+			await retry().trigger('click')
+			await flushPromises()
+			const loadMore = wrapper.findAll('button').find(button => button.text() === 'Load more')!
+			expect(document.activeElement).toBe(loadMore.element)
+			wrapper.unmount()
+		})
+
 		it('moves focus to the completion note when the last Load more leaves no button', async () => {
 			const getRecords = vi.fn().mockResolvedValueOnce({ data: makeRows(2), hasMore: true })
 			const wrapper = mount(ATable, {
