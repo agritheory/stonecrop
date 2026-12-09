@@ -268,8 +268,8 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 		expect(shown(wrapper)).toEqual(['Widget B', 'Widget A', 'Widget C'])
 	})
 
-	// Tree rows name their parent, and Gantt arrows their bars, by the rows' places: reordering the
-	// rows to the shown order would point them at other rows. These tables keep the rows' own order.
+	// #620: tree and Gantt tables act on the rows as shown too. What points at rows by their places
+	// (a tree row's parent, the bars a Gantt arrow joins) is renumbered to follow them.
 	describe('on a tree table', () => {
 		const accounts = (): TableRow[] => [
 			{ item: 'Revenue', qty: 0, parent: undefined },
@@ -284,17 +284,30 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 				rows.filter(row => row.parent !== undefined).map(row => [row.item, rows[row.parent as number].item])
 			)
 
-		it('keeps every row under its parent on Move Down', async () => {
+		it('Move Down moves the row below the row shown under it, and every row keeps its parent', async () => {
+			const wrapper = mountTable(accounts(), { view: 'tree' })
+			wrapper.vm.store.sortByColumn(0)
+			await nextTick()
+			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales'])
+
+			await act(wrapper, 'Fees', 'moveDown')
+
+			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
+			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
+			const emitted = wrapper.emitted('update:rows')?.at(-1)?.[0] as TableRow[]
+			expect(parents(emitted)).toEqual({ Rent: 'Costs', Sales: 'Revenue', Fees: 'Revenue' })
+			expect(wrapper.vm.store.sortState.column).toBeNull()
+		})
+
+		it('Insert Below puts the new row under the row it was chosen on', async () => {
 			const wrapper = mountTable(accounts(), { view: 'tree' })
 			wrapper.vm.store.sortByColumn(0)
 			await nextTick()
 
-			await act(wrapper, 'Fees', 'moveDown')
+			await act(wrapper, 'Sales', 'insertBelow')
 
-			expect(own(wrapper)).toEqual(['Revenue', 'Sales', 'Fees', 'Costs', 'Rent'])
-			const emitted = wrapper.emitted('update:rows')?.at(-1)?.[0] as TableRow[]
-			expect(parents(emitted)).toEqual({ Fees: 'Revenue', Sales: 'Revenue', Rent: 'Costs' })
-			expect(wrapper.vm.store.sortState.column).toBe(0)
+			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales', ''])
+			expect(parents(wrapper.vm.store.rows)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue' })
 		})
 	})
 
@@ -303,42 +316,68 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 			{ item: 'Widget A', qty: 3 },
 			{ item: 'Widget B', qty: 1 },
 			{ item: 'Widget C', qty: 2 },
-			{ item: 'Widget D', qty: 0 },
 		]
 
-		it('Insert Above leaves the other rows in their places', async () => {
+		it('Move Down moves the row below the row shown under it', async () => {
+			const wrapper = mountTable(bars(), { view: 'gantt' })
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+			expect(shown(wrapper)).toEqual(['Widget B', 'Widget C', 'Widget A'])
+
+			await act(wrapper, 'Widget B', 'moveDown')
+
+			expect(shown(wrapper)).toEqual(['Widget C', 'Widget B', 'Widget A'])
+			expect(own(wrapper)).toEqual(['Widget C', 'Widget B', 'Widget A'])
+			expect(wrapper.emitted('row:move')?.at(-1)?.[0]).toEqual({ fromIndex: 0, toIndex: 1 })
+		})
+
+		it('Insert Below puts the new row under the row it was chosen on', async () => {
 			const wrapper = mountTable(bars(), { view: 'gantt' })
 			wrapper.vm.store.sortByColumn(1)
 			await nextTick()
 
-			await act(wrapper, 'Widget D', 'insertAbove')
+			await act(wrapper, 'Widget B', 'insertBelow')
 
-			// Widget A and Widget C keep their places, so an arrow between them stays on them.
-			expect(own(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C', '', 'Widget D'])
-			expect(wrapper.vm.store.sortState.column).toBe(1)
+			expect(shown(wrapper)).toEqual(['Widget B', '', 'Widget C', 'Widget A'])
 		})
 
-		it('Move Down on the last row changes nothing', async () => {
+		it('keeps an arrow on the bars it joins', async () => {
 			const wrapper = mountTable(bars(), { view: 'gantt' })
+			// Widget A (row 0) to Widget C (row 2).
+			wrapper.vm.store.connectionPaths = [
+				{
+					id: 'connection-gantt-bar-row-0-col-1-connection-right-gantt-bar-row-2-col-1-connection-left',
+					from: { barId: 'gantt-bar-row-0-col-1', side: 'right' },
+					to: { barId: 'gantt-bar-row-2-col-1', side: 'left' },
+				},
+			]
 			wrapper.vm.store.sortByColumn(1)
 			await nextTick()
 
-			await act(wrapper, 'Widget D', 'moveDown')
+			await act(wrapper, 'Widget A', 'insertBelow')
 
-			expect(own(wrapper)).toEqual(['Widget A', 'Widget B', 'Widget C', 'Widget D'])
-			expect(wrapper.emitted('update:rows')).toBeUndefined()
-			expect(wrapper.emitted('row:move')).toBeUndefined()
+			// The rows are now B, C, A and the new row: Widget A is row 2 and Widget C row 1.
+			expect(own(wrapper)).toEqual(['Widget B', 'Widget C', 'Widget A', ''])
+			expect(wrapper.vm.store.connectionPaths).toEqual([
+				{
+					id: 'connection-gantt-bar-row-2-col-1-connection-right-gantt-bar-row-1-col-1-connection-left',
+					from: { barId: 'gantt-bar-row-2-col-1', side: 'right' },
+					to: { barId: 'gantt-bar-row-1-col-1', side: 'left' },
+				},
+			])
 		})
+	})
 
-		it("Move Up goes to the next row in the rows' own order", async () => {
-			const wrapper = mountTable(bars(), { view: 'gantt' })
-			wrapper.vm.store.sortByColumn(1)
-			await nextTick()
+	it("leaves a list table's own parent column alone", async () => {
+		const wrapper = mountTable([
+			{ item: 'Widget A', qty: 3, parent: 0 },
+			{ item: 'Widget B', qty: 1, parent: 0 },
+		])
+		wrapper.vm.store.sortByColumn(1)
+		await nextTick()
 
-			await act(wrapper, 'Widget C', 'moveUp')
+		await act(wrapper, 'Widget A', 'insertBelow')
 
-			expect(own(wrapper)).toEqual(['Widget A', 'Widget C', 'Widget B', 'Widget D'])
-			expect(wrapper.emitted('row:move')?.at(-1)?.[0]).toEqual({ fromIndex: 2, toIndex: 1 })
-		})
+		expect(wrapper.vm.store.rows.map((row: TableRow) => row.parent)).toEqual([0, 0, undefined])
 	})
 })

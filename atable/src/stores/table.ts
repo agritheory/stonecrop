@@ -386,9 +386,6 @@ export const createTableStore = (initData: {
 		const hasPinnedColumns = computed(() => columns.value.some(col => col.pinned))
 		const isGanttView = computed(() => config.value.view === 'gantt' || config.value.view === 'tree-gantt')
 		const isTreeView = computed(() => config.value.view === 'tree' || config.value.view === 'tree-gantt')
-		// Tree rows name their parent, and Gantt arrows their bars, by the rows' places: row actions
-		// there keep the rows' own order rather than taking the order a sort shows (#601).
-		const keepsRowOrder = computed(() => isTreeView.value || isGanttView.value)
 		const isDependencyGraphEnabled = computed(() => {
 			const currentConfig = config.value
 			return currentConfig.view === 'gantt' || currentConfig.view === 'tree-gantt'
@@ -1047,14 +1044,13 @@ export const createTableStore = (initData: {
 		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
 		 * hides keep their places; the shown rows are reordered among the places they hold.
 		 *
-		 * Tree and Gantt tables are left as they are: tree rows name their parent, and Gantt arrows
-		 * their bars, by the rows' places, so renumbering the rows would break them.
+		 * What points at rows by their places follows them: a tree row's `parent`, and the bars a
+		 * Gantt arrow joins, whose ids carry their row's index. A tree's shown order keeps every row
+		 * under its parent (see `sortTree`), so it is a tree order too.
 		 * @param rowIndex - A row's index before the reorder
-		 * @returns That row's index after it (the same index when no sort is active, or on a tree or
-		 * Gantt table)
+		 * @returns That row's index after it (the same index when no sort is active)
 		 */
 		const applySortOrder = (rowIndex: number): number => {
-			if (keepsRowOrder.value) return rowIndex
 			if (sortState.value.column === null || !sortState.value.direction) return rowIndex
 
 			const shownOrder = filteredRows.value.map(row => row.originalIndex)
@@ -1069,6 +1065,28 @@ export const createTableStore = (initData: {
 			const remap = <T>(byIndex: Record<number, T>) =>
 				Object.fromEntries(Object.entries(byIndex).map(([key, value]) => [newIndexOf[Number(key)] ?? key, value]))
 
+			// Only a tree reads `parent` as a row's place; elsewhere it may be a column of its own. A
+			// renumbered row is replaced rather than changed in place, as rows are the host's objects.
+			if (isTreeView.value) {
+				reordered.forEach((row, index) => {
+					if (typeof row.parent !== 'number') return
+					const parent = newIndexOf[row.parent] ?? row.parent
+					if (parent !== row.parent) reordered[index] = { ...row, parent }
+				})
+			}
+
+			// Bar ids are `gantt-bar-row-<row>-col-<col>` (see AGanttCell), and an arrow names its bars by id.
+			const renumberBar = (barId: string) =>
+				barId.replace(/^gantt-bar-row-(\d+)-/, (_, row: string) => `gantt-bar-row-${newIndexOf[Number(row)] ?? row}-`)
+			connectionPaths.value = connectionPaths.value.map(connection => {
+				const from = { ...connection.from, barId: renumberBar(connection.from.barId) }
+				const to = { ...connection.to, barId: renumberBar(connection.to.barId) }
+				if (from.barId === connection.from.barId && to.barId === connection.to.barId) return connection
+				// The id createConnection gives an arrow, from its handles' ids.
+				const connectionId = `connection-${from.barId}-connection-${from.side}-${to.barId}-connection-${to.side}`
+				return { ...connection, id: connectionId, from, to }
+			})
+
 			rows.value = reordered
 			rowModifications.value = remap(rowModifications.value)
 			rowExpandStates.value = remap(rowExpandStates.value)
@@ -1080,15 +1098,8 @@ export const createTableStore = (initData: {
 		/**
 		 * The index of the row shown next to a row, above (`-1`) or below (`1`) it, after any filter
 		 * and sort; `-1` when the row is shown first (or last) or isn't shown.
-		 *
-		 * On a tree or Gantt table it is the next row in the rows' own order instead, as the rows
-		 * there are never reordered to match a sort (see `applySortOrder`).
 		 */
 		const shownNeighbour = (rowIndex: number, step: -1 | 1): number => {
-			if (keepsRowOrder.value) {
-				const next = rowIndex + step
-				return next >= 0 && next < rows.value.length ? next : -1
-			}
 			const shown = filteredRows.value
 			const position = shown.findIndex(row => row.originalIndex === rowIndex)
 			if (position < 0) return -1
