@@ -229,12 +229,16 @@ const isHtmlValue = computed(() => {
 const rowIndent = computed(() => store.display[rowIndex]?.indent)
 
 const cellStyle = computed((): CSSProperties => {
-	return {
+	const style: CSSProperties & Record<string, string> = {
 		textAlign: column.value.align || 'center',
 		width: column.value.width || '40ch',
 		fontWeight: !cellModified.value ? 'inherit' : 'bold',
-		paddingLeft: getIndent(colIndex, rowIndent.value),
 	}
+	// The stylesheet's `padding-left` is `!important`, so an inline `paddingLeft` never applies: the
+	// indent goes through a custom property that those rules add to their own padding.
+	const indent = getIndent(colIndex, rowIndent.value)
+	if (indent !== 'inherit') style['--atable-cell-indent'] = indent
+	return style
 })
 
 const cellClasses = computed(() => {
@@ -590,7 +594,7 @@ defineExpose({
 	box-shadow: none;
 	color: var(--sc-cell-text-color);
 	overflow: hidden;
-	padding-left: 0.5ch !important;
+	padding-left: calc(0.5ch + var(--atable-cell-indent, 0ch)) !important;
 	padding-right: 0.5ch;
 	padding-top: var(--sc-atable-row-padding);
 	padding-bottom: var(--sc-atable-row-padding);
@@ -629,11 +633,12 @@ defineExpose({
 }
 .atable-cell--badge-fill {
 	padding: 0 !important;
+	padding-left: var(--atable-cell-indent, 0) !important;
 	margin-left: 0;
 }
 
 .atable-cell--tuple {
-	padding-left: 0 !important;
+	padding-left: var(--atable-cell-indent, 0) !important;
 	padding-right: 0.5ch !important;
 }
 
