@@ -67,10 +67,10 @@ describe('ATable given a list with one row replaced', { tags: ['component'] }, (
 			global: { components: { ACell, ARow } },
 		})
 		const firstCellOfRow3 = () => wrapper.findAllComponents(ACell)[3 * columns.length].element as HTMLElement
-		expect(firstCellOfRow3().style.paddingLeft).toBe('2ch')
+		expect(firstCellOfRow3().style.getPropertyValue('--atable-cell-indent')).toBe('2ch')
 
 		await wrapper.setProps({ rows: withRow3(indented, { indent: 4 }) })
 
-		expect(firstCellOfRow3().style.paddingLeft).toBe('4ch')
+		expect(firstCellOfRow3().style.getPropertyValue('--atable-cell-indent')).toBe('4ch')
 	})
 })
