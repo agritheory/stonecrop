@@ -56,7 +56,10 @@ function comparableValue(cellValue: unknown, column: TableColumn): unknown {
 	return category === 'quantity' ? (field('stockQty') ?? field('qty')) : (field('baseAmount') ?? field('amount'))
 }
 
-function isNodeOpen(rowIndex: number, treeDisplay: TableDisplay[]): boolean {
+/** A tree row's parent index, or null for a root. @internal */
+const parentOf = (row: TableRow): number | null => (typeof row.parent === 'number' ? row.parent : null)
+
+function isNodeOpen(rowIndex: number, treeDisplay: TableDisplay[], seen = new Set<number>()): boolean {
 	const row = treeDisplay[rowIndex]
 	if (row.isRoot) {
 		return true // Root nodes are always open
@@ -71,9 +74,16 @@ function isNodeOpen(rowIndex: number, treeDisplay: TableDisplay[]): boolean {
 		return false
 	}
 
+	// A row that is its own ancestor (a parent cycle) has no root to open it from: treat it as closed rather
+	// than recurse until the call stack overflows and the table stops responding (#623).
+	seen.add(rowIndex)
+	if (seen.has(parentIndex)) {
+		return false
+	}
+
 	const parent = treeDisplay[parentIndex]
 	// Node is open if parent's children are open AND parent itself is open
-	return (parent.childrenOpen || false) && isNodeOpen(parentIndex, treeDisplay)
+	return (parent.childrenOpen || false) && isNodeOpen(parentIndex, treeDisplay, seen)
 }
 
 /**
@@ -888,6 +898,42 @@ export const createTableStore = (initData: {
 			}
 
 			const [deletedRow] = rows.value.splice(rowIndex, 1)
+
+			// Tree rows name their parent by its index, so every row after the deleted one now sits one place up:
+			// left as they were, those indices point at the wrong row, or a row at itself (#623). The deleted row's
+			// children move up to its own parent, one indent level less, with the rest of their subtree.
+
+			// Where a row that named `parent` (an index from before the delete) points now.
+			const shifted = (parent: number): number | undefined => {
+				if (parent !== rowIndex) return parent > rowIndex ? parent - 1 : parent
+				const grandparent = parentOf(deletedRow)
+				return grandparent === null || grandparent === rowIndex ? undefined : shifted(grandparent)
+			}
+			const childIndents = rows.value.filter(row => parentOf(row) === rowIndex).map(row => row.indent)
+			const indentStep =
+				typeof deletedRow.indent === 'number' && typeof childIndents[0] === 'number'
+					? childIndents[0] - deletedRow.indent
+					: 0
+			const inDeletedSubtree = (start: TableRow) => {
+				const seen = new Set<TableRow>()
+				for (let row: TableRow | undefined = start; row && !seen.has(row);) {
+					seen.add(row)
+					const parent = parentOf(row)
+					if (parent === null) return false
+					// Indices here are from before the delete: the deleted row was at `rowIndex`.
+					if (parent === rowIndex) return true
+					row = rows.value[parent > rowIndex ? parent - 1 : parent]
+				}
+				return false
+			}
+			rows.value = rows.value.map(row => {
+				const parent = parentOf(row)
+				if (parent === null) return row
+				const indent =
+					indentStep && typeof row.indent === 'number' && inDeletedSubtree(row) ? row.indent - indentStep : row.indent
+				const newParent = shifted(parent)
+				return newParent === parent && indent === row.indent ? row : { ...row, parent: newParent, indent }
+			})
 
 			// Clean up row modifications tracking for the deleted row
 			delete rowModifications.value[rowIndex]
