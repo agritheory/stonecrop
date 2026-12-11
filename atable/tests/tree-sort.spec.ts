@@ -91,15 +91,14 @@ describe('Sorting a tree table', { tags: ['component'] }, () => {
 		])
 	})
 
-	it('sorts only the rows a filter shows, keeping the ones whose parent it hides', () => {
+	it('sorts only the rows a filter shows, with the ancestors of each', () => {
 		const store = createTableStore({ columns, rows, config: { view: 'tree' } })
 
-		// Shows Accounts Receivable, whose parent Current Assets the filter hides, and Liabilities with Bank Loan.
+		// Matches Accounts Receivable, whose parent Current Assets and grandparent Assets the filter keeps, and
+		// Liabilities with Bank Loan. Cash and Fixed Assets match neither the filter nor any match's ancestry.
 		store.setFilter(0, { value: 'l' })
 		store.sortByColumn(0)
-		const sorted = order(store)
-		expect(sorted.toSorted((a, b) => a.localeCompare(b))).toEqual(['Accounts Receivable', 'Bank Loan', 'Liabilities'])
-		expect(sorted.indexOf('Bank Loan')).toBe(sorted.indexOf('Liabilities') + 1)
+		expect(order(store)).toEqual(['Assets', 'Current Assets', 'Accounts Receivable', 'Liabilities', 'Bank Loan'])
 	})
 
 	it('still sorts a list table as one flat list', () => {
