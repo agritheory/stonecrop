@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.3
+
+### Patch Changes
+
+- 9bb58ff: The "All records loaded" note under a table that loads from the server counts every loaded record, not only the rows a filter leaves. With 4 records loaded and a filter showing 1, it still reads "All 4 records loaded."
+- @stonecrop/schema@0.65.3
+  - @stonecrop/themes@0.65.3
+  - @stonecrop/utilities@0.65.3
+
 ## 0.65.2
 
 ### Patch Changes
