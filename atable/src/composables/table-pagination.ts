@@ -43,7 +43,7 @@ export interface TablePagination {
 	showFooter: Ref<boolean>
 	/** Whether another in-memory window exists before asking the server. */
 	hasLocalNext: Ref<boolean>
-	/** Rows currently held, filtered or not — useful for a completion summary. */
+	/** Rows currently held, for a completion summary: `heldCount` when given, otherwise the rows after filtering. */
 	loadedCount: Ref<number>
 	/** True once the server reported a further page existed (multi-page fetch). */
 	hasEverHadMore: Ref<boolean>

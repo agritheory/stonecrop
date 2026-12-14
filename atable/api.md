@@ -3802,7 +3802,7 @@ export interface TablePagination {
 | hasMore | `Ref<boolean>` | Whether the server reported more records beyond what has been fetched. |
 | hasNext | `Ref<boolean>` |  |
 | hasPrev | `Ref<boolean>` |  |
-| loadedCount | `Ref<number>` | Rows currently held, filtered or not — useful for a completion summary. |
+| loadedCount | `Ref<number>` | Rows currently held, for a completion summary: `heldCount` when given, otherwise the rows after filtering. |
 | loading | `Ref<boolean>` |  |
 | next | `() => Promise<void>` |  |
 | prev | `() => void` |  |
