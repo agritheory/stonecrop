@@ -207,6 +207,7 @@ const pagination = useTablePagination({
 	pageSize: () => store.config.pageSize,
 	getRecords,
 	sourceKey: () => sourceKey,
+	heldCount: () => store.rows.length,
 })
 
 const {
