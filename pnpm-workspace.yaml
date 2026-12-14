@@ -106,7 +106,8 @@ overrides:
   # whose `*` matches no prerelease. Without this line Vitest resolves once with it and once without,
   # and the Nuxt packages' end-to-end suites fail with "Vitest failed to find the current suite".
   # It must name vite-plus's own `tsrs`: any other version splits Vitest the same way, with only a
-  # peer warning. Drop it once vite-plus depends on a `tsrs` that isn't a prerelease.
+  # peer warning. Drop it once the core no longer takes `tsrs` as a peer, or once vite-plus depends
+  # on a `tsrs` that isn't a prerelease.
   tsrs@*: 7.1.0-beta.tsrs7
   # Security fixes that some dependents' own ranges don't allow yet. Drop a line once every package
   # depending on it declares a range that includes the fix: read each one's range with `pnpm view`,
