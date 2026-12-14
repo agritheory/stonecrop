@@ -1,5 +1,13 @@
 # Change Log - @stonecrop/graphql-middleware
 
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+- Updated dependencies [bfbddaf]
+  - @stonecrop/schema@0.65.4
+
 ## 0.65.3
 
 ### Patch Changes
