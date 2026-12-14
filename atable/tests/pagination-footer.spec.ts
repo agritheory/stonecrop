@@ -196,6 +196,41 @@ describe('ATable pagination footer', { tags: ['component'] }, () => {
 			wrapper.unmount()
 		})
 
+		it('leaves focus on the page when the user clicks elsewhere during a slow last read', async () => {
+			const getRecords = vi.fn().mockResolvedValueOnce({ data: makeRows(2), hasMore: true })
+			const wrapper = mount(ATable, {
+				props: { rows: makeRows(2), columns, getRecords, sourceKey: 'task' },
+				attachTo: document.body,
+			})
+			await vi.waitFor(() => expect(getRecords).toHaveBeenCalledOnce())
+			await flushPromises()
+
+			let resolvePage!: () => void
+			getRecords.mockImplementationOnce(
+				() =>
+					new Promise(resolve => {
+						resolvePage = () => {
+							void wrapper.setProps({ rows: makeRows(4) })
+							resolve({ data: makeRows(4).slice(2), hasMore: false })
+						}
+					})
+			)
+			const loadMore = wrapper.findAll('.atable-pagination-btn')[1]
+			;(loadMore.element as HTMLButtonElement).focus()
+			await loadMore.trigger('click')
+
+			// A click on a blank part of the page leaves focus on the page.
+			document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+			;(loadMore.element as HTMLButtonElement).blur()
+
+			resolvePage()
+			await flushPromises()
+
+			expect(wrapper.find('.completion-note').exists()).toBe(true)
+			expect(document.activeElement).toBe(document.body)
+			wrapper.unmount()
+		})
+
 		it('gives Try again focus back to Load more once the retry brings rows, or keeps it if the retry fails', async () => {
 			const getRecords = vi
 				.fn()

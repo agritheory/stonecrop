@@ -95,8 +95,9 @@ const focusStayed = (pressed: HTMLElement) => {
  * itself when it is still there, otherwise the next best control (the other paging button, or the
  * completion note when no button is left) rather than falling back to the document body.
  *
- * Focus is only moved when it is still on the pressed button or has dropped to the page: if the user
- * has moved on during a slow read, it is left where they put it.
+ * Focus is only moved when it is still on the pressed button, or has dropped to the page because that
+ * button went away: if the user has moved on during a slow read, by moving focus or clicking elsewhere,
+ * it is left where they put it.
  */
 const runWithFocus = async (
 	pressed: HTMLButtonElement | null,
@@ -105,12 +106,25 @@ const runWithFocus = async (
 ) => {
 	if (props.loading) return
 	const hadFocus = pressed !== null && document.activeElement === pressed
-	await run()
-	if (!hadFocus) return
+	// A click or tap anywhere else while the page loads is moving on, so focus is left there. A page scrolled
+	// since the press gets focus moved without being scrolled back to the table.
+	let movedOn = false
+	const onPointer = (e: Event) => {
+		if (!(e.target instanceof Node) || !pressed?.contains(e.target)) movedOn = true
+	}
+	const scrolledFrom = [window.scrollX, window.scrollY]
+	if (hadFocus) document.addEventListener('pointerdown', onPointer, true)
+	try {
+		await run()
+	} finally {
+		document.removeEventListener('pointerdown', onPointer, true)
+	}
+	if (!hadFocus || movedOn) return
 	await nextTick()
 	if (!focusStayed(pressed)) return
 	const target = candidates().find(isUsable)
-	if (target && document.activeElement !== target) target.focus()
+	const scrolled = window.scrollX !== scrolledFrom[0] || window.scrollY !== scrolledFrom[1]
+	if (target && document.activeElement !== target) target.focus({ preventScroll: scrolled })
 }
 
 const onPrev = () => {
