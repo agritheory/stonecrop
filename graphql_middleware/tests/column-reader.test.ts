@@ -4,7 +4,7 @@ import { sql } from 'postgraphile/pg-sql2'
 import { describe, it, expect } from 'vite-plus/test'
 
 import { createColumnReader } from '../src/columns'
-import { fakeExecutor } from './helpers/fakePgResources'
+import { fakeExecutor, makeFakeExecutor } from './helpers/fakePgResources'
 
 /** A table codec shaped as PostGraphile's introspection registers one. */
 function tableCodec(
@@ -84,7 +84,7 @@ describe('createColumnReader', { tags: ['unit', 'graphql'] }, () => {
 	})
 
 	it('does not read a table through a codec another executor owns, or a composite type', () => {
-		const otherService = tableCodec('public', 'sc_period', { id: TYPES.int }, { executor: {} as PgExecutor })
+		const otherService = tableCodec('public', 'sc_period', { id: TYPES.int }, { executor: makeFakeExecutor('other') })
 		const compositeType = tableCodec('public', 'sc_period', { id: TYPES.int }, { isTableLike: false })
 		expect(() => createColumnReader({ otherService, compositeType }, fakeExecutor).select('ScPeriod', [])).toThrow(
 			'has not introspected'
