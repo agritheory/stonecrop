@@ -56,6 +56,7 @@ import { useResizeObserver, onClickOutside } from '@vueuse/core'
 import { computed, ref, useTemplateRef } from 'vue'
 
 import { actionIcons } from '../icons'
+import { chosenRowActions } from '../utils'
 import type { RowActionsConfig, RowActionType, TableStore } from '../types'
 
 const props = defineProps<{
@@ -94,43 +95,21 @@ const enabledActions = computed(() => {
 	const actions: Array<{ type: RowActionType; label: string; icon: string; disabled: boolean }> = []
 	const configActions = props.config.actions || {}
 
-	const actionTypes: RowActionType[] = [
-		'open',
-		'moveUp',
-		'moveDown',
-		'duplicate',
-		'insertAbove',
-		'insertBelow',
-		'add',
-		'delete',
-		'move',
-	]
-
-	for (const type of actionTypes) {
+	for (const type of chosenRowActions(props.config)) {
 		const actionConfig = configActions[type]
 
-		// Skip if explicitly disabled
-		if (actionConfig === false) continue
-
-		// Skip if not configured and we're being explicit
-		if (actionConfig === undefined) continue
-
-		let enabled = true
 		let label = defaultLabels[type]
 		let icon = actionIcons[type]
 		let disabled = false
 
 		if (typeof actionConfig === 'object') {
-			enabled = actionConfig.enabled !== false
 			label = actionConfig.label || label
 			icon = actionConfig.icon || icon
 			// Per-row predicate; reading store state here keeps this computed reactive to row changes.
 			if (actionConfig.disabled) disabled = actionConfig.disabled(props.rowIndex, props.store)
 		}
 
-		if (enabled) {
-			actions.push({ type, label, icon, disabled })
-		}
+		actions.push({ type, label, icon, disabled })
 	}
 
 	return actions

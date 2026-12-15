@@ -21,7 +21,7 @@ import type {
 } from '../types'
 import { resolveFilterType } from '../resolveFilterType'
 import { isTableTuplePickerModal, tableTuplePickerModalComponent } from '../tuplePickerModal'
-import { formatCurrency, formatQuantity, formatRichText, generateHash } from '../utils'
+import { chosenRowActions, formatCurrency, formatQuantity, formatRichText, generateHash } from '../utils'
 
 /**
  * Represents the state of a single filter
@@ -407,8 +407,14 @@ export const createTableStore = (initData: {
 
 		// How many cells one rendered row spans: data columns, the index/chevron column (`zeroColumn`) and the
 		// row-actions column when enabled. Every full-width row (empty state, footer, expanded panel) reads this.
+		// Whether rows show a row-actions column: row actions are on and the config chooses at least one, as a
+		// column of buttons that open an empty menu would offer something that does nothing (#634).
+		const hasRowActions = computed(
+			() => !!config.value.rowActions?.enabled && chosenRowActions(config.value.rowActions).length > 0
+		)
+
 		const columnCount = computed(
-			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (config.value.rowActions?.enabled ? 1 : 0)
+			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (hasRowActions.value ? 1 : 0)
 		)
 
 		const filteredRows = computed(() => {
@@ -1112,6 +1118,7 @@ export const createTableStore = (initData: {
 
 			// getters
 			columnCount,
+			hasRowActions,
 			filteredRows,
 			hasPinnedColumns,
 			isGanttView,
