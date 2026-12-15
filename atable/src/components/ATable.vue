@@ -539,8 +539,18 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 	if (placingActions.has(actionType) && store.sortState.column !== null) {
 		// The app gets the rows once, after the action below, so the reorder and the action reach
 		// it as one change (and one Undo step).
+		const connectionsBefore = store.connectionPaths
 		rowIndex = store.applySortOrder(rowIndex)
 		reordered = true
+		// The reorder renumbers the bars an arrow joins, and so the arrow's id: tell an app that keeps the
+		// arrows it hears about, so a later delete names an arrow it has.
+		store.connectionPaths.forEach((connection, index) => {
+			const before = connectionsBefore[index]
+			if (before && before.id !== connection.id) {
+				handleConnectionDelete(before)
+				handleConnectionCreate(connection)
+			}
+		})
 	}
 	switch (actionType) {
 		case 'add': {

@@ -408,6 +408,40 @@ export const createTableStore = (initData: {
 			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (config.value.rowActions?.enabled ? 1 : 0)
 		)
 
+		// How the active sort orders two rows, or null when no sort is active.
+		const sortCompare = computed(() => {
+			if (sortState.value.column === null || !sortState.value.direction) return null
+			const column = columns.value[sortState.value.column]
+			const direction = sortState.value.direction
+
+			const compare = (a: TableRow, b: TableRow) => {
+				let aVal = comparableValue(a[column.name], column)
+				let bVal = comparableValue(b[column.name], column)
+
+				if (aVal === null || aVal === undefined) aVal = ''
+				if (bVal === null || bVal === undefined) bVal = ''
+
+				// By version precedence, the order the `semver` Postgres type sorts in: 1.2.0 before 1.10.0.
+				if (componentCategory(column.component) === 'semver') {
+					const cmp = compareSemver(String(aVal), String(bVal))
+					return direction === 'asc' ? cmp : -cmp
+				}
+
+				const aNum = Number(aVal)
+				const bNum = Number(bVal)
+				const isNumeric = !isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== ''
+
+				if (isNumeric) {
+					return direction === 'asc' ? aNum - bNum : bNum - aNum
+				} else {
+					const aStr = String(aVal).toLowerCase()
+					const bStr = String(bVal).toLowerCase()
+					return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
+				}
+			}
+			return compare
+		})
+
 		const filteredRows = computed(() => {
 			let filtered: Array<TableRow & { originalIndex: number }> = rows.value.map((row, originalIndex) => ({
 				...row,
@@ -437,36 +471,8 @@ export const createTableStore = (initData: {
 			})
 
 			// Apply sorting if active
-			if (sortState.value.column !== null && sortState.value.direction) {
-				const column = columns.value[sortState.value.column]
-				const direction = sortState.value.direction
-
-				const compare = (a: TableRow, b: TableRow) => {
-					let aVal = comparableValue(a[column.name], column)
-					let bVal = comparableValue(b[column.name], column)
-
-					if (aVal === null || aVal === undefined) aVal = ''
-					if (bVal === null || bVal === undefined) bVal = ''
-
-					// By version precedence, the order the `semver` Postgres type sorts in: 1.2.0 before 1.10.0.
-					if (componentCategory(column.component) === 'semver') {
-						const cmp = compareSemver(String(aVal), String(bVal))
-						return direction === 'asc' ? cmp : -cmp
-					}
-
-					const aNum = Number(aVal)
-					const bNum = Number(bVal)
-					const isNumeric = !isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== ''
-
-					if (isNumeric) {
-						return direction === 'asc' ? aNum - bNum : bNum - aNum
-					} else {
-						const aStr = String(aVal).toLowerCase()
-						const bStr = String(bVal).toLowerCase()
-						return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
-					}
-				}
-
+			const compare = sortCompare.value
+			if (compare) {
 				filtered = isTreeView.value ? sortTree(filtered, compare) : filtered.toSorted(compare)
 			}
 
@@ -1041,8 +1047,9 @@ export const createTableStore = (initData: {
 		 *
 		 * A row action that places a row (insert, add, move) has to work in the order the rows are
 		 * shown, and a sort would carry the row straight off to wherever it sorts. So the shown
-		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
-		 * hides keep their places; the shown rows are reordered among the places they hold.
+		 * order is kept and the sort lifted: the rows stay where they are on screen. On a list, rows a
+		 * filter hides keep their places and the shown rows are reordered among the places they hold; on a
+		 * tree, the hidden rows are ordered with the rest, so each stays under its parent.
 		 *
 		 * What points at rows by their places follows them: a tree row's `parent`, and the bars a
 		 * Gantt arrow joins, whose ids carry their row's index. A tree's shown order keeps every row
@@ -1053,7 +1060,17 @@ export const createTableStore = (initData: {
 		const applySortOrder = (rowIndex: number): number => {
 			if (sortState.value.column === null || !sortState.value.direction) return rowIndex
 
-			const shownOrder = filteredRows.value.map(row => row.originalIndex)
+			// On a tree, every row is ordered the way the sort orders the tree, the rows a filter hides too: each
+			// under its parent, siblings sorted. Reordering only the shown rows among their places would leave a
+			// hidden row where it was while the rows around it move, so it would read as another parent's row.
+			const compare = sortCompare.value
+			const shownOrder =
+				isTreeView.value && compare
+					? sortTree(
+							rows.value.map((row, originalIndex) => ({ ...row, originalIndex })),
+							compare
+						).map(row => row.originalIndex)
+					: filteredRows.value.map(row => row.originalIndex)
 			const slots = shownOrder.toSorted((a, b) => a - b)
 			// newIndexOf[old] = new: the nth shown row takes the nth of the places the shown rows hold.
 			const newIndexOf = rows.value.map((_, i) => i)

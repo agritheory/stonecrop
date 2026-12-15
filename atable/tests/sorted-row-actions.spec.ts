@@ -309,6 +309,30 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales', ''])
 			expect(parents(wrapper.vm.store.rows)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue' })
 		})
+		// A filter on top of the sort: the rows it hides are ordered with the rest, so once it's cleared each
+		// row still shows under its own parent, rather than a hidden row staying put while the rows around it move.
+		it('keeps every row under its parent on a filtered tree, the rows the filter hides too', async () => {
+			const wrapper = mountTable(accounts(), { view: 'tree' })
+			wrapper.vm.store.setFilter(0, { value: 's' })
+			wrapper.vm.store.sortByColumn(0)
+			await nextTick()
+			expect(shown(wrapper)).toEqual(['Costs', 'Fees', 'Sales'])
+
+			await act(wrapper, 'Fees', 'moveDown')
+
+			expect(shown(wrapper)).toEqual(['Costs', 'Sales', 'Fees'])
+			wrapper.vm.store.clearFilter(0)
+			await nextTick()
+			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
+			const emitted = wrapper.emitted('update:rows')?.at(-1)?.[0] as TableRow[]
+			expect(parents(emitted)).toEqual({ Rent: 'Costs', Sales: 'Revenue', Fees: 'Revenue' })
+
+			// Collapsing Costs hides Rent and only Rent.
+			wrapper.vm.store.toggleRowExpand(own(wrapper).indexOf('Costs'))
+			await nextTick()
+			const open = wrapper.vm.store.rows.map((_: TableRow, index: number) => wrapper.vm.store.isRowVisible(index))
+			expect(open).toEqual([true, false, true, true, true])
+		})
 	})
 
 	describe('on a Gantt table', () => {
@@ -365,6 +389,43 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 					to: { barId: 'gantt-bar-row-1-col-1', side: 'left' },
 				},
 			])
+		})
+
+		it('tells the app an arrow the reorder renumbers was replaced, so a later delete names one it has', async () => {
+			const wrapper = mountTable(bars(), { view: 'gantt' })
+			const arrow = {
+				id: 'connection-gantt-bar-row-0-col-1-connection-right-gantt-bar-row-2-col-1-connection-left',
+				from: { barId: 'gantt-bar-row-0-col-1', side: 'right' as const },
+				to: { barId: 'gantt-bar-row-2-col-1', side: 'left' as const },
+			}
+			wrapper.vm.store.connectionPaths = [arrow]
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+
+			await act(wrapper, 'Widget A', 'insertBelow')
+
+			expect(wrapper.emitted('connection:event')).toEqual([
+				[{ type: 'delete', connection: arrow }],
+				[{ type: 'create', connection: wrapper.vm.store.connectionPaths[0] }],
+			])
+		})
+
+		it('sends no arrow events when the reorder leaves every arrow as it was', async () => {
+			const wrapper = mountTable(bars(), { view: 'gantt' })
+			// Widget A (row 0) to Widget C (row 2). Sorted by name, the rows are already in order.
+			wrapper.vm.store.connectionPaths = [
+				{
+					id: 'connection-gantt-bar-row-0-col-1-connection-right-gantt-bar-row-2-col-1-connection-left',
+					from: { barId: 'gantt-bar-row-0-col-1', side: 'right' },
+					to: { barId: 'gantt-bar-row-2-col-1', side: 'left' },
+				},
+			]
+			wrapper.vm.store.sortByColumn(0)
+			await nextTick()
+
+			await act(wrapper, 'Widget C', 'insertBelow')
+
+			expect(wrapper.emitted('connection:event')).toBeUndefined()
 		})
 	})
 
