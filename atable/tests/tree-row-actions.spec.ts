@@ -120,6 +120,25 @@ describe('row actions on a tree table', { tags: ['component'] }, () => {
 		expect(store.rows[1].indent).toBe(1)
 	})
 
+	it('lowers every row under a deleted row by one level, not only its children', () => {
+		const store = makeStore([
+			{ name: 'Revenue', indent: 0 },
+			{ name: 'Sales', parent: 0, indent: 1 },
+			{ name: 'Online', parent: 1, indent: 2 },
+			{ name: 'Web', parent: 2, indent: 3 },
+			{ name: 'Costs', indent: 0 },
+		])
+		store.deleteRow(1)
+
+		expect(tree(store)).toEqual([
+			['Revenue', null],
+			['Online', 'Revenue'],
+			['Web', 'Online'],
+			['Costs', null],
+		])
+		expect(store.rows.map(row => row.indent)).toEqual([0, 1, 2, 0])
+	})
+
 	it('makes the children of a deleted root rows of their own', () => {
 		const store = makeStore()
 		store.deleteRow(3)
@@ -160,5 +179,45 @@ describe('row actions on a tree table', { tags: ['component'] }, () => {
 
 		expect(rent.parent).toBe(3)
 		expect(store.rows[5].parent).toBe(4)
+	})
+})
+
+// In a list, `parent` is the app's own data rather than a row's index: a row action leaves it alone.
+describe('row actions on a list table', { tags: ['component'] }, () => {
+	const columns: TableColumn[] = [{ name: 'name', label: 'Name' }]
+
+	beforeEach(() => setActivePinia(createPinia()))
+
+	const makeRows = (): TableRow[] => [
+		{ name: 'A', parent: 2 },
+		{ name: 'B', parent: '12' as unknown as number },
+		{ name: 'C', parent: '2' as unknown as number },
+		{ name: 'D' },
+	]
+	const parents = (rows: TableRow[]) => rows.filter(row => row.name).map(row => [row.name, row.parent])
+	const before = parents(makeRows())
+
+	it.each([
+		['Insert Above on the first row', (store: ReturnType<typeof createTableStore>) => store.insertRowAbove(0)],
+		['Insert Below on the first row', (store: ReturnType<typeof createTableStore>) => store.insertRowBelow(0)],
+		['adding a row at the start', (store: ReturnType<typeof createTableStore>) => store.addRow({}, 'start')],
+		['duplicating the first row', (store: ReturnType<typeof createTableStore>) => store.duplicateRow(0)],
+		['deleting the last row', (store: ReturnType<typeof createTableStore>) => store.deleteRow(3)],
+		['moving the last row to the top', (store: ReturnType<typeof createTableStore>) => store.moveRow(3, 0)],
+	])('keeps every parent as it was after %s', (_, act) => {
+		const store = createTableStore({ columns, rows: makeRows(), config: { view: 'list' } })
+		act(store)
+
+		// By name: a duplicate shares its original's name and parent, and the deleted row D had none.
+		expect(Object.fromEntries(parents(store.rows))).toEqual(Object.fromEntries(before))
+	})
+
+	it('keeps track of an edited row after a row is inserted above it', () => {
+		const store = createTableStore({ columns, rows: makeRows(), config: { view: 'list' } })
+		store.setCellData(0, 2, 'C2')
+		store.insertRowAbove(0)
+
+		expect(store.display[3].rowModified).toBe(true)
+		expect(store.display[2].rowModified).toBe(false)
 	})
 })

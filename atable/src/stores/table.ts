@@ -856,7 +856,9 @@ export const createTableStore = (initData: {
 		 * rows' `parent`, and the modified and expand states kept by row index. Without it, a row
 		 * added above a tree's later rows leaves them naming the row before their parent as theirs.
 		 *
-		 * A row whose parent was removed moves up to that parent's own parent, one level shallower.
+		 * Only a tree table's `parent` names a row: in any other view it is the app's own data, and is
+		 * left as it is. A row whose parent was removed moves up to that parent's own parent, and every
+		 * row under a removed row is lowered by as many levels as it lost ancestors.
 		 * Rows are replaced rather than changed in place, as they are the host's own objects.
 		 * @param newIndexOf - A row's index before the change to its index after, or undefined for a
 		 * removed row
@@ -867,28 +869,41 @@ export const createTableStore = (initData: {
 			newIndexOf: (oldIndex: number) => number | undefined,
 			oldParentOf: (oldIndex: number) => number | undefined = () => undefined
 		) => {
-			// The nearest ancestor that is still there, after the change, and how many levels were lost.
+			// The nearest ancestor that is still there, by its index after the change.
 			const keptAncestor = (oldIndex: number) => {
 				let ancestor: number | undefined = oldIndex
-				let lost = 0
 				const seen = new Set<number>()
 				while (ancestor !== undefined && newIndexOf(ancestor) === undefined && !seen.has(ancestor)) {
 					seen.add(ancestor)
 					ancestor = oldParentOf(ancestor)
-					lost += 1
 				}
-				return { parent: ancestor === undefined ? undefined : newIndexOf(ancestor), lost }
+				return ancestor === undefined ? undefined : newIndexOf(ancestor)
 			}
 
-			rows.value.forEach((row, index) => {
-				if (row.parent === null || row.parent === undefined) return
-				const { parent, lost } = keptAncestor(row.parent)
-				if (parent === row.parent && lost === 0) return
-				const renumbered: TableRow = { ...row, parent }
-				if (parent === undefined) delete renumbered.parent
-				if (lost > 0 && row.indent) renumbered.indent = Math.max(0, row.indent - lost)
-				rows.value[index] = renumbered
-			})
+			// How many of a row's ancestors, from its parent up, were removed: a grandchild of a removed
+			// row loses a level as its parent does, so it still shows one level below it.
+			const lostAncestors = (oldParent: number) => {
+				let lost = 0
+				const seen = new Set<number>()
+				for (let ancestor: number | undefined = oldParent; ancestor !== undefined && !seen.has(ancestor);) {
+					seen.add(ancestor)
+					if (newIndexOf(ancestor) === undefined) lost += 1
+					ancestor = oldParentOf(ancestor)
+				}
+				return lost
+			}
+
+			if (isTreeView.value)
+				rows.value.forEach((row, index) => {
+					if (typeof row.parent !== 'number') return
+					const parent = keptAncestor(row.parent)
+					const lost = lostAncestors(row.parent)
+					if (parent === row.parent && lost === 0) return
+					const renumbered: TableRow = { ...row, parent }
+					if (parent === undefined) delete renumbered.parent
+					if (lost > 0 && row.indent) renumbered.indent = Math.max(0, row.indent - lost)
+					rows.value[index] = renumbered
+				})
 
 			const remap = <T>(byIndex: Record<number, T>) => {
 				const remapped: Record<number, T> = {}
