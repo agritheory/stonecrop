@@ -552,7 +552,8 @@ export const createTableStore = (initData: {
 				return ''
 			}
 
-			if (isTreeView.value && (display.value[rowIndex].isRoot || display.value[rowIndex].isParent)) {
+			// Only a row with rows under it has anything to open or close: a top-level row with none gets no arrow (#624).
+			if (isTreeView.value && display.value[rowIndex].isParent) {
 				return display.value[rowIndex].childrenOpen ? '▼' : '►'
 			}
 
@@ -565,6 +566,9 @@ export const createTableStore = (initData: {
 
 		const toggleRowExpand = (rowIndex: number) => {
 			if (isTreeView.value) {
+				// A row with nothing under it shows no arrow, and clicking its cell opens and closes nothing.
+				if (!display.value[rowIndex]?.isParent) return
+
 				const currentState = rowExpandStates.value[rowIndex] || {}
 				const currentChildrenOpen = currentState.childrenOpen ?? display.value[rowIndex].childrenOpen
 				const newChildrenOpen = !currentChildrenOpen
