@@ -491,11 +491,7 @@ const handleRowClick = (rowIndex: number, event: MouseEvent) => {
  * Performs the default action and emits the appropriate event.
  */
 const addRowAt = (position: 'start' | 'end' | number) => {
-	announceAdd(store.addRow({}, position))
-}
-
-// Hand the rows to the app and tell it which row was added.
-const announceAdd = (newIndex: number) => {
+	const newIndex = store.addRow({}, position)
 	const newRow = store.rows[newIndex]
 	rows.value = [...store.rows]
 	emit('row:add', { rowIndex: newIndex, row: newRow })
@@ -549,8 +545,8 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 	}
 	switch (actionType) {
 		case 'add': {
-			// Add a new row after the current row: on a tree table, under the same parent.
-			announceAdd(store.insertRowBelow(rowIndex))
+			// Add a new row after the current row
+			addRowAt(rowIndex + 1)
 			break
 		}
 		case 'delete': {

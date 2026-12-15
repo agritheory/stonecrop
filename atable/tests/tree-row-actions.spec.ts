@@ -35,12 +35,11 @@ describe('row actions on a tree table', { tags: ['component'] }, () => {
 		expect(tree(store)).toEqual([
 			['Revenue', null],
 			['Fees', 'Revenue'],
-			[undefined, 'Revenue'],
+			[undefined, null],
 			['Sales', 'Revenue'],
 			['Costs', null],
 			['Rent', 'Costs'],
 		])
-		expect(store.rows[newIndex].indent).toBe(1)
 
 		store.toggleRowExpand(indexOf(store, 'Costs'))
 		expect(store.display[indexOf(store, 'Rent')].open).toBe(false)
@@ -50,17 +49,6 @@ describe('row actions on a tree table', { tags: ['component'] }, () => {
 		store.toggleRowExpand(indexOf(store, 'Revenue'))
 		expect(store.display[indexOf(store, 'Rent')].open).toBe(true)
 		expect(store.display[indexOf(store, 'Sales')].open).toBe(false)
-	})
-
-	it('puts a row inserted above a child under that child’s parent', () => {
-		const store = makeStore()
-		store.insertRowAbove(4, { name: 'Wages' })
-
-		expect(tree(store).slice(3)).toEqual([
-			['Costs', null],
-			['Wages', 'Costs'],
-			['Rent', 'Costs'],
-		])
 	})
 
 	it('keeps later rows under their parents when a row is added at the start', () => {

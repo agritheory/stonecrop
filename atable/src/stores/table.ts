@@ -858,17 +858,19 @@ export const createTableStore = (initData: {
 		 *
 		 * Only a tree table's `parent` names a row: in any other view it is the app's own data, and is
 		 * left as it is. A row whose parent was removed moves up to that parent's own parent, and every
-		 * row under a removed row is lowered by as many levels as it lost ancestors.
+		 * row under a removed row shifts left by the indent between the removed row and its child, so a
+		 * tree indented 2 per level stays 2 per level.
 		 * Rows are replaced rather than changed in place, as they are the host's own objects.
 		 * @param newIndexOf - A row's index before the change to its index after, or undefined for a
 		 * removed row
-		 * @param oldParentOf - A row's parent before the change, by its index then; used to lift the
-		 * children of a removed row
+		 * @param before - The rows before the change; used to lift the children of a removed row
 		 */
-		const reindexRows = (
-			newIndexOf: (oldIndex: number) => number | undefined,
-			oldParentOf: (oldIndex: number) => number | undefined = () => undefined
-		) => {
+		const reindexRows = (newIndexOf: (oldIndex: number) => number | undefined, before: TableRow[] = []) => {
+			const oldParentOf = (oldIndex: number) => {
+				const parent = before[oldIndex]?.parent
+				return typeof parent === 'number' ? parent : undefined
+			}
+
 			// The nearest ancestor that is still there, by its index after the change.
 			const keptAncestor = (oldIndex: number) => {
 				let ancestor: number | undefined = oldIndex
@@ -880,14 +882,21 @@ export const createTableStore = (initData: {
 				return ancestor === undefined ? undefined : newIndexOf(ancestor)
 			}
 
-			// How many of a row's ancestors, from its parent up, were removed: a grandchild of a removed
-			// row loses a level as its parent does, so it still shows one level below it.
-			const lostAncestors = (oldParent: number) => {
+			// How far a removed row's subtree shifts left: the indent between it and its child. A row
+			// without `indent` is drawn at 0, so it counts as 0 here too.
+			const indentGap = (removed: number) => {
+				const child = before.findIndex((_, oldIndex) => oldParentOf(oldIndex) === removed)
+				return child < 0 ? 0 : (before[child].indent || 0) - (before[removed]?.indent || 0)
+			}
+
+			// How far a row shifts left: the gaps of all its removed ancestors, from its parent up, so a
+			// grandchild of a removed row stays one level below its parent.
+			const lostIndent = (oldParent: number) => {
 				let lost = 0
 				const seen = new Set<number>()
 				for (let ancestor: number | undefined = oldParent; ancestor !== undefined && !seen.has(ancestor);) {
 					seen.add(ancestor)
-					if (newIndexOf(ancestor) === undefined) lost += 1
+					if (newIndexOf(ancestor) === undefined) lost += indentGap(ancestor)
 					ancestor = oldParentOf(ancestor)
 				}
 				return lost
@@ -896,12 +905,14 @@ export const createTableStore = (initData: {
 			if (isTreeView.value)
 				rows.value.forEach((row, index) => {
 					if (typeof row.parent !== 'number') return
-					const parent = keptAncestor(row.parent)
-					const lost = lostAncestors(row.parent)
+					const kept = keptAncestor(row.parent)
+					// In a parent cycle, the walk can end at the row itself, which would make it its own parent.
+					const parent = kept === index ? undefined : kept
+					const lost = lostIndent(row.parent)
 					if (parent === row.parent && lost === 0) return
 					const renumbered: TableRow = { ...row, parent }
 					if (parent === undefined) delete renumbered.parent
-					if (lost > 0 && row.indent) renumbered.indent = Math.max(0, row.indent - lost)
+					if (lost && row.indent) renumbered.indent = Math.max(0, row.indent - lost)
 					rows.value[index] = renumbered
 				})
 
@@ -952,19 +963,6 @@ export const createTableStore = (initData: {
 		}
 
 		/**
-		 * The parent and indent a row put in next to `rowIndex` takes on a tree table, so it lands
-		 * beside that row rather than at the root between its siblings. Nothing elsewhere.
-		 */
-		const siblingOf = (rowIndex: number): Partial<TableRow> => {
-			const row = rows.value[rowIndex]
-			if (!isTreeView.value || !row) return {}
-			const sibling: Partial<TableRow> = {}
-			if (row.parent !== null && row.parent !== undefined) sibling.parent = row.parent
-			if (row.indent) sibling.indent = row.indent
-			return sibling
-		}
-
-		/**
 		 * Delete a row from the table.
 		 *
 		 * On a tree table, the deleted row's children move up to its own parent.
@@ -976,11 +974,11 @@ export const createTableStore = (initData: {
 				return null
 			}
 
-			const oldParents = rows.value.map(row => row.parent ?? undefined)
+			const before = [...rows.value]
 			const [deletedRow] = rows.value.splice(rowIndex, 1)
 			reindexRows(
 				oldIndex => (oldIndex === rowIndex ? undefined : oldIndex > rowIndex ? oldIndex - 1 : oldIndex),
-				oldIndex => oldParents[oldIndex]
+				before
 			)
 
 			return deletedRow
@@ -1014,28 +1012,24 @@ export const createTableStore = (initData: {
 
 		/**
 		 * Insert a new row above the specified row.
-		 *
-		 * On a tree table, the new row goes under the same parent as that row.
 		 * @param rowIndex - The index of the row to insert above
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @returns The index of the newly inserted row
 		 */
 		const insertRowAbove = (rowIndex: number, rowData?: Partial<TableRow>): number => {
 			const insertIndex = Math.max(0, rowIndex)
-			return addRow({ ...siblingOf(rowIndex), ...rowData }, insertIndex)
+			return addRow(rowData, insertIndex)
 		}
 
 		/**
 		 * Insert a new row below the specified row.
-		 *
-		 * On a tree table, the new row goes under the same parent as that row.
 		 * @param rowIndex - The index of the row to insert below
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @returns The index of the newly inserted row
 		 */
 		const insertRowBelow = (rowIndex: number, rowData?: Partial<TableRow>): number => {
 			const insertIndex = Math.min(rowIndex + 1, rows.value.length)
-			return addRow({ ...siblingOf(rowIndex), ...rowData }, insertIndex)
+			return addRow(rowData, insertIndex)
 		}
 
 		/**
@@ -1080,8 +1074,7 @@ export const createTableStore = (initData: {
 		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
 		 * hides keep their places; the shown rows are reordered among the places they hold.
 		 *
-		 * Tree and Gantt tables are left as they are: tree rows name their parent, and Gantt arrows
-		 * their bars, by the rows' places, so renumbering the rows would break them.
+		 * Tree and Gantt tables are left as they are (#620).
 		 * @param rowIndex - A row's index before the reorder
 		 * @returns That row's index after it (the same index when no sort is active, or on a tree or
 		 * Gantt table)
@@ -1099,12 +1092,8 @@ export const createTableStore = (initData: {
 			const reordered: TableRow[] = [...rows.value]
 			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = rows.value[oldIndex]))
 
-			const remap = <T>(byIndex: Record<number, T>) =>
-				Object.fromEntries(Object.entries(byIndex).map(([key, value]) => [newIndexOf[Number(key)] ?? key, value]))
-
 			rows.value = reordered
-			rowModifications.value = remap(rowModifications.value)
-			rowExpandStates.value = remap(rowExpandStates.value)
+			reindexRows(oldIndex => newIndexOf[oldIndex] ?? oldIndex)
 			sortState.value = { column: null, direction: null }
 
 			return newIndexOf[rowIndex] ?? rowIndex
