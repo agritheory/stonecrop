@@ -62,12 +62,6 @@ function comparableValue(cellValue: unknown, column: TableColumn): unknown {
  */
 export const ganttBarId = (rowIndex: number, colIndex: number) => `gantt-bar-row-${rowIndex}-col-${colIndex}`
 
-/** The row and column a bar id from `ganttBarId` names. */
-const ganttBarCell = (barId: string) => {
-	const match = /^gantt-bar-row-(\d+)-col-(\d+)$/.exec(barId)
-	return match ? { rowIndex: Number(match[1]), colIndex: Number(match[2]) } : undefined
-}
-
 /**
  * The id of the handle at one end of a Gantt bar.
  * @internal
@@ -877,12 +871,12 @@ export const createTableStore = (initData: {
 
 		/**
 		 * Renumber everything that points at a row by its place, after rows were added, removed or
-		 * moved: the edited and collapsed states, a tree row's `parent`, and the ends of Gantt arrows.
+		 * moved: the edited and collapsed states, and a tree row's `parent`.
 		 * Every row action comes through here, so each of them renumbers all of these.
 		 *
 		 * A tree row whose parent was removed moves up to that row's own parent, and the removed row's
 		 * subtree shifts left by the indent between the removed row and its child, so a tree indented
-		 * 2 per level stays 2 per level. An arrow with a removed row at either end goes with it.
+		 * 2 per level stays 2 per level.
 		 * Rows are replaced rather than changed in place, as they are the app's own objects.
 		 * @param before - The rows before the change
 		 * @param newIndexOf - A row's index after the change, by its index before; undefined for a
@@ -934,24 +928,6 @@ export const createTableStore = (initData: {
 					return renumbered
 				})
 			}
-
-			if (connectionPaths.value.length) {
-				const renumberEnd = (end: ConnectionPath['from']) => {
-					const cell = ganttBarCell(end.barId)
-					if (!cell) return end
-					const newIndex = newIndexOf(cell.rowIndex)
-					if (newIndex === undefined) return undefined
-					return newIndex === cell.rowIndex ? end : { ...end, barId: ganttBarId(newIndex, cell.colIndex) }
-				}
-				connectionPaths.value = connectionPaths.value.flatMap(connection => {
-					const from = renumberEnd(connection.from)
-					const to = renumberEnd(connection.to)
-					if (!from || !to) return []
-					if (from === connection.from && to === connection.to) return [connection]
-					const id = connectionPathId(ganttHandleId(from.barId, from.side), ganttHandleId(to.barId, to.side))
-					return [{ ...connection, id, from, to }]
-				})
-			}
 		}
 
 		/** Renumber after one row was put in at `index`, pushing the rows from there down by one. */
@@ -961,7 +937,7 @@ export const createTableStore = (initData: {
 		/**
 		 * Add a new row to the table.
 		 *
-		 * The rows after it keep their parents, states and arrows. A `parent` in `rowData` names a row
+		 * The rows after it keep their parents and states. A `parent` in `rowData` names a row
 		 * by its index before the insert, as every other row's does.
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @param position - Where to insert the row: 'start', 'end', or a specific index

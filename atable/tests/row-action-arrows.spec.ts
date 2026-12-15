@@ -37,7 +37,7 @@ const appArrows = (events: ConnectionEvent[]) => {
 	return arrows
 }
 
-describe('row actions tell the app of the arrows they move or remove', { tags: ['component'] }, () => {
+describe("row actions leave the app's arrows the same as the table's", { tags: ['component'] }, () => {
 	beforeEach(() => setActivePinia(createPinia()))
 
 	const mountTable = () => {
@@ -104,48 +104,36 @@ describe('row actions tell the app of the arrows they move or remove', { tags: [
 		['moveUp', 'Widget C'],
 	]
 
-	describe.each(actions)('%s on %s', (action, task) => {
-		it("leaves the app's arrows the same as the table's", async () => {
-			const wrapper = mountTable()
-			draw(wrapper, 'Widget A', 'Widget C')
+	const tableArrows = (wrapper: Wrapper) =>
+		new Map(wrapper.vm.store.connectionPaths.map((c: ConnectionPath) => [c.id, c]))
 
-			await act(wrapper, task, action)
+	it.each(actions)('after %s on %s from the row menu', async (action, task) => {
+		const wrapper = mountTable()
+		draw(wrapper, 'Widget A', 'Widget C')
 
-			const table = new Map(wrapper.vm.store.connectionPaths.map((c: ConnectionPath) => [c.id, c]))
-			expect(appArrows(told(wrapper))).toEqual(table)
-		})
+		await act(wrapper, task, action)
+
+		expect(appArrows(told(wrapper))).toEqual(tableArrows(wrapper))
 	})
 
-	it('tells the app the arrow it was given is gone when a row it joins is deleted', async () => {
+	// The store's row methods, as an app calls them from a slot or its own row action handler.
+	const storeMethods: Array<[string, (store: Wrapper['vm']['store']) => unknown]> = [
+		['insertRowAbove', store => store.insertRowAbove(0)],
+		['insertRowBelow', store => store.insertRowBelow(0)],
+		['addRow', store => store.addRow({}, 0)],
+		['duplicateRow', store => store.duplicateRow(0)],
+		['deleteRow', store => store.deleteRow(1)],
+		['deleteRow on a row an arrow joins', store => store.deleteRow(2)],
+		['moveRow', store => store.moveRow(0, 1)],
+	]
+
+	it.each(storeMethods)("after the app calls the store's %s", async (_name, call) => {
 		const wrapper = mountTable()
-		const drawn = draw(wrapper, 'Widget A', 'Widget C')
+		draw(wrapper, 'Widget A', 'Widget C')
 
-		await act(wrapper, 'Widget C', 'delete')
+		call(wrapper.vm.store)
+		await nextTick()
 
-		expect(told(wrapper).at(-1)).toEqual({ type: 'delete', connection: drawn })
-		expect(wrapper.vm.store.connectionPaths).toEqual([])
-	})
-
-	it('tells the app of an arrow moved to new places as the old one deleted and a new one created', async () => {
-		const wrapper = mountTable()
-		const drawn = draw(wrapper, 'Widget A', 'Widget C')
-
-		await act(wrapper, 'Widget A', 'insertAbove')
-
-		const [moved] = wrapper.vm.store.connectionPaths
-		expect(told(wrapper).slice(1)).toEqual([
-			{ type: 'delete', connection: drawn },
-			{ type: 'create', connection: moved },
-		])
-		expect([moved.from.barId, moved.to.barId]).toEqual([ganttBarId(1, 1), ganttBarId(3, 1)])
-	})
-
-	it('tells the app nothing when no arrow moves', async () => {
-		const wrapper = mountTable()
-		draw(wrapper, 'Widget A', 'Widget B')
-
-		await act(wrapper, 'Widget C', 'insertBelow')
-
-		expect(told(wrapper)).toHaveLength(1)
+		expect(appArrows(told(wrapper))).toEqual(tableArrows(wrapper))
 	})
 })

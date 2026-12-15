@@ -257,7 +257,7 @@ const columns = ref<TableColumn[]>([{ label: 'Account', name: 'account', align: 
 
 ## Gantt View
 
-`config.view: 'gantt'` needs one `pinned` column for the row label; every column after it forms the timeline backdrop. Each row's `gantt` field (`startIndex`/`endIndex`, both column-index based, plus a `color`) draws that row's bar across the timeline. `gantt:drag` fires when a bar is resized or moved; `connection:event` fires when a dependency line between two bars is created or deleted (toggle with `config.dependencyGraph`), including by a row action: a line whose rows move comes as the old line deleted and the new one created, and a line to a deleted row as deleted.
+`config.view: 'gantt'` needs one `pinned` column for the row label; every column after it forms the timeline backdrop. Each row's `gantt` field (`startIndex`/`endIndex`, both column-index based, plus a `color`) draws that row's bar across the timeline. `gantt:drag` fires when a bar is resized or moved; `connection:event` fires when a dependency line between two bars is created or deleted (toggle with `config.dependencyGraph`).
 
 ::demo-panel
 :::client-only

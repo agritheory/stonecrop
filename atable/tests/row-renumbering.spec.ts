@@ -1,9 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { ref, shallowRef } from 'vue'
 
-import { createTableStore, ganttBarId, ganttHandleId } from '../src/stores/table'
-import type { ConnectionHandle, TableConfig, TableRow } from '../src/types'
+import { createTableStore } from '../src/stores/table'
+import type { TableConfig, TableRow } from '../src/types'
 
 type Store = ReturnType<typeof createTableStore>
 
@@ -195,6 +194,7 @@ describe('row actions renumber what points at rows by their places', { tags: ['c
 					{ view: 'list-expansion' }
 				)
 				store.toggleRowExpand(indexOf(store, 'third'))
+				store.setCellData(0, indexOf(store, 'first'), 'first (edited)')
 				store.setCellData(0, indexOf(store, 'fourth'), 'fourth (edited)')
 				const before = rowStates(store)
 
@@ -202,98 +202,9 @@ describe('row actions renumber what points at rows by their places', { tags: ['c
 
 				expectStatesKept(before, rowStates(store))
 				expect(before['third'].expanded).toBe(true)
+				expect(before['first (edited)'].rowModified).toBe(true)
 				expect(before['fourth (edited)'].rowModified).toBe(true)
 			})
-		})
-	})
-
-	describe.each(['gantt', 'tree-gantt'] as const)('on a %s table', view => {
-		const widgets: TableRow[] = ['Widget A', 'second', 'Widget C', 'Widget D'].map((name, index) => ({
-			name,
-			gantt: { startIndex: index + 1, endIndex: index + 2, color: '#cccccc' },
-		}))
-
-		// Join the right end of one row's bar to the left end of another's, as a drag between them does.
-		const join = (store: Store, from: number, to: number, colIndex = 1) => {
-			const handle = (rowIndex: number, side: 'left' | 'right') => {
-				const barId = ganttBarId(rowIndex, colIndex)
-				const info = {
-					id: ganttHandleId(barId, side),
-					rowIndex,
-					colIndex,
-					side,
-					position: { x: shallowRef(0), y: shallowRef(0) },
-					visible: ref(true),
-					barId,
-				} satisfies ConnectionHandle
-				store.registerConnectionHandle(info)
-				return info.id
-			}
-			return store.createConnection(handle(from, 'right'), handle(to, 'left'))
-		}
-
-		/** The rows each arrow joins, by name, and the column its bars sit in. */
-		const arrowRows = (store: Store) =>
-			store.connectionPaths.map(connection =>
-				[connection.from, connection.to].map(end => {
-					const [, rowIndex, colIndex] = /^gantt-bar-row-(\d+)-col-(\d+)$/.exec(end.barId) ?? []
-					return `${store.rows[Number(rowIndex)]?.name} col ${colIndex}`
-				})
-			)
-
-		describe.each(Object.keys(actions))('%s', action => {
-			it('keeps each arrow on the bars it joins', () => {
-				const store = makeStore(widgets, { view })
-				join(store, indexOf(store, 'Widget A'), indexOf(store, 'Widget C'))
-				join(store, indexOf(store, 'Widget C'), indexOf(store, 'Widget D'), 2)
-
-				actions[action](store, name => indexOf(store, name))
-
-				expect(arrowRows(store)).toEqual([
-					['Widget A col 1', 'Widget C col 1'],
-					['Widget C col 2', 'Widget D col 2'],
-				])
-			})
-		})
-
-		it('removes an arrow with the row at either end', () => {
-			const store = makeStore(widgets, { view })
-			join(store, indexOf(store, 'Widget A'), indexOf(store, 'Widget C'))
-			join(store, indexOf(store, 'second'), indexOf(store, 'Widget D'))
-
-			store.deleteRow(indexOf(store, 'Widget C'))
-
-			expect(arrowRows(store)).toEqual([['second col 1', 'Widget D col 1']])
-		})
-
-		it('gives a renumbered arrow the id a new arrow between the same ends gets', () => {
-			const store = makeStore(widgets, { view })
-			join(store, indexOf(store, 'Widget A'), indexOf(store, 'Widget C'))
-			store.deleteRow(indexOf(store, 'second'))
-			const [renumbered] = store.connectionPaths
-
-			store.deleteConnection(renumbered.id)
-			const redrawn = join(store, indexOf(store, 'Widget A'), indexOf(store, 'Widget C'))
-
-			expect(redrawn?.id).toBe(renumbered.id)
-		})
-
-		it('names a new arrow by the handles it joins, whatever their ids', () => {
-			const store = makeStore(widgets, { view })
-			const handle = (id: string, barId: string, side: 'left' | 'right') =>
-				store.registerConnectionHandle({
-					id,
-					rowIndex: 0,
-					colIndex: 1,
-					side,
-					position: { x: shallowRef(0), y: shallowRef(0) },
-					visible: ref(true),
-					barId,
-				})
-			handle('start-handle', 'bar-a', 'right')
-			handle('end-handle', 'bar-b', 'left')
-
-			expect(store.createConnection('start-handle', 'end-handle')?.id).toBe('connection-start-handle-end-handle')
 		})
 	})
 })

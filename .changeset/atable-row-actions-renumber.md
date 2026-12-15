@@ -2,4 +2,4 @@
 '@stonecrop/atable': patch
 ---
 
-Adding, inserting, duplicating, deleting or moving a row keeps every other row of a tree table under its own parent, keeps each row's collapsed or expanded state on that row, and keeps each Gantt arrow on the rows it joins. Deleting a tree row no longer freezes the table: its children move up to its own parent, one level of indent less. An arrow to a deleted row goes with it. `connection:event` tells the app of each arrow a row action moves (as the old arrow deleted and the new one created) or removes.
+Adding, inserting, duplicating, deleting or moving a row keeps every other row of a tree table under its own parent, and keeps each row's collapsed or expanded state on that row. Deleting a tree row, or moving a row past its parent or its first child, no longer freezes the table; a deleted row's children move up to its own parent, one level of indent less.

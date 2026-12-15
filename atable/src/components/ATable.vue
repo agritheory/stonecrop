@@ -118,7 +118,7 @@
 
 <script setup lang="ts">
 import { vOnClickOutside } from '@vueuse/components'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, toRaw, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 
 import ACell from './ACell.vue'
 import AGanttConnection from './AGanttConnection.vue'
@@ -537,7 +537,6 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 	) {
 		return
 	}
-	const arrowsBefore = [...store.connectionPaths]
 	let reordered = false
 	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
 		// The app gets the rows once, after the action below, so the reorder and the action reach
@@ -602,19 +601,6 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			emit('row:open', { row, rowIndex, event })
 			break
 		}
-	}
-	announceArrowChanges(arrowsBefore)
-}
-
-// A row action moves an arrow with its rows, under the id of its new ends, and removes it with a deleted row. Tell
-// the app as it is told of an arrow someone draws or deletes, so a list it keeps from `connection:event` stays right.
-const announceArrowChanges = (before: ConnectionPath[]) => {
-	const after = store.connectionPaths
-	for (const connection of before) {
-		if (!after.includes(connection)) emit('connection:event', { type: 'delete', connection: toRaw(connection) })
-	}
-	for (const connection of after) {
-		if (!before.includes(connection)) emit('connection:event', { type: 'create', connection: toRaw(connection) })
 	}
 }
 
