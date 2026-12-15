@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.5
+
+### Patch Changes
+
+- 92f39fb: A top-level tree row with no rows under it no longer shows an expand arrow, and clicking a row with nothing under it no longer changes anything.
+- @stonecrop/schema@0.65.5
+  - @stonecrop/themes@0.65.5
+  - @stonecrop/utilities@0.65.5
+
 ## 0.65.4
 
 ### Patch Changes
