@@ -56,6 +56,30 @@ function comparableValue(cellValue: unknown, column: TableColumn): unknown {
 	return category === 'quantity' ? (field('stockQty') ?? field('qty')) : (field('baseAmount') ?? field('amount'))
 }
 
+/**
+ * The id of a Gantt bar, from the row and column its cell sits in. Arrows name their bars by it.
+ * @internal
+ */
+export const ganttBarId = (rowIndex: number, colIndex: number) => `gantt-bar-row-${rowIndex}-col-${colIndex}`
+
+/** The row and column a bar id from `ganttBarId` names. */
+const ganttBarCell = (barId: string) => {
+	const match = /^gantt-bar-row-(\d+)-col-(\d+)$/.exec(barId)
+	return match ? { rowIndex: Number(match[1]), colIndex: Number(match[2]) } : undefined
+}
+
+/**
+ * The id of the handle at one end of a Gantt bar.
+ * @internal
+ */
+export const ganttHandleId = (barId: string, side: 'left' | 'right') => `${barId}-connection-${side}`
+
+/** The id of the arrow between two handles. */
+const connectionPathId = (fromHandleId: string, toHandleId: string) => `connection-${fromHandleId}-${toHandleId}`
+
+/** A tree row's parent index, or undefined for a root. */
+const parentOf = (row: TableRow | undefined) => (typeof row?.parent === 'number' ? row.parent : undefined)
+
 function isNodeOpen(rowIndex: number, treeDisplay: TableDisplay[]): boolean {
 	const row = treeDisplay[rowIndex]
 	if (row.isRoot) {
@@ -780,7 +804,7 @@ export const createTableStore = (initData: {
 			}
 
 			const connection: ConnectionPath = {
-				id: `connection-${fromHandleId}-${toHandleId}`,
+				id: connectionPathId(fromHandleId, toHandleId),
 				from: {
 					barId: fromHandle.barId,
 					side: fromHandle.side,
@@ -852,7 +876,93 @@ export const createTableStore = (initData: {
 		// Row action methods
 
 		/**
+		 * Renumber everything that points at a row by its place, after rows were added, removed or
+		 * moved: the edited and collapsed states, a tree row's `parent`, and the ends of Gantt arrows.
+		 * Every row action comes through here, so each of them renumbers all of these.
+		 *
+		 * A tree row whose parent was removed moves up to that row's own parent, and the removed row's
+		 * subtree shifts left by the indent between the removed row and its child, so a tree indented
+		 * 2 per level stays 2 per level. An arrow with a removed row at either end goes with it.
+		 * Rows are replaced rather than changed in place, as they are the app's own objects.
+		 * @param before - The rows before the change
+		 * @param newIndexOf - A row's index after the change, by its index before; undefined for a
+		 * removed row
+		 */
+		const renumberRows = (before: TableRow[], newIndexOf: (oldIndex: number) => number | undefined) => {
+			const remap = <T>(byIndex: Record<number, T>) => {
+				const remapped: Record<number, T> = {}
+				for (const [key, value] of Object.entries(byIndex)) {
+					const newIndex = newIndexOf(Number(key))
+					if (newIndex !== undefined) remapped[newIndex] = value
+				}
+				return remapped
+			}
+			rowModifications.value = remap(rowModifications.value)
+			rowExpandStates.value = remap(rowExpandStates.value)
+
+			// On a list, `parent` is the app's own column, not a link the table draws.
+			if (isTreeView.value) {
+				// A row without `indent` is drawn at 0, so it counts as 0 here too.
+				const indentGap = (removed: number) => {
+					const child = before.find(row => parentOf(row) === removed)
+					return child ? (child.indent || 0) - (before[removed]?.indent || 0) : 0
+				}
+				rows.value = rows.value.map((row, index) => {
+					const oldParent = parentOf(row)
+					if (oldParent === undefined) return row
+					// Walk up past removed rows, by indexes before the change; `seen` stops at a parent cycle.
+					let parent: number | undefined = oldParent
+					let lostIndent = 0
+					const seen = new Set<number>()
+					while (parent !== undefined && newIndexOf(parent) === undefined && !seen.has(parent)) {
+						seen.add(parent)
+						lostIndent += indentGap(parent)
+						parent = parentOf(before[parent])
+					}
+					// A removed row further up the tree shifts this row too, though its parent stays.
+					for (let above = parent; above !== undefined && !seen.has(above); above = parentOf(before[above])) {
+						seen.add(above)
+						if (newIndexOf(above) === undefined) lostIndent += indentGap(above)
+					}
+					// In a cycle, the walk can end at the row itself, which would make it its own parent.
+					const kept = parent === undefined ? undefined : newIndexOf(parent)
+					const newParent = kept === index ? undefined : kept
+					if (newParent === oldParent && lostIndent === 0) return row
+					const renumbered: TableRow = { ...row, parent: newParent }
+					if (newParent === undefined) delete renumbered.parent
+					if (lostIndent && row.indent) renumbered.indent = Math.max(0, row.indent - lostIndent)
+					return renumbered
+				})
+			}
+
+			if (connectionPaths.value.length) {
+				const renumberEnd = (end: ConnectionPath['from']) => {
+					const cell = ganttBarCell(end.barId)
+					if (!cell) return end
+					const newIndex = newIndexOf(cell.rowIndex)
+					if (newIndex === undefined) return undefined
+					return newIndex === cell.rowIndex ? end : { ...end, barId: ganttBarId(newIndex, cell.colIndex) }
+				}
+				connectionPaths.value = connectionPaths.value.flatMap(connection => {
+					const from = renumberEnd(connection.from)
+					const to = renumberEnd(connection.to)
+					if (!from || !to) return []
+					if (from === connection.from && to === connection.to) return [connection]
+					const id = connectionPathId(ganttHandleId(from.barId, from.side), ganttHandleId(to.barId, to.side))
+					return [{ ...connection, id, from, to }]
+				})
+			}
+		}
+
+		/** Renumber after one row was put in at `index`, pushing the rows from there down by one. */
+		const renumberAfterInsert = (before: TableRow[], index: number) =>
+			renumberRows(before, oldIndex => (oldIndex >= index ? oldIndex + 1 : oldIndex))
+
+		/**
 		 * Add a new row to the table.
+		 *
+		 * The rows after it keep their parents, states and arrows. A `parent` in `rowData` names a row
+		 * by its index before the insert, as every other row's does.
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @param position - Where to insert the row: 'start', 'end', or a specific index
 		 * @returns The index of the newly added row
@@ -865,14 +975,14 @@ export const createTableStore = (initData: {
 			let insertIndex: number
 			if (position === 'start') {
 				insertIndex = 0
-				rows.value.unshift(newRow)
 			} else if (position === 'end') {
 				insertIndex = rows.value.length
-				rows.value.push(newRow)
 			} else {
 				insertIndex = Math.max(0, Math.min(position, rows.value.length))
-				rows.value.splice(insertIndex, 0, newRow)
 			}
+			const before = [...rows.value]
+			rows.value.splice(insertIndex, 0, newRow)
+			renumberAfterInsert(before, insertIndex)
 
 			return insertIndex
 		}
@@ -887,36 +997,11 @@ export const createTableStore = (initData: {
 				return null
 			}
 
+			const before = [...rows.value]
 			const [deletedRow] = rows.value.splice(rowIndex, 1)
-
-			// Clean up row modifications tracking for the deleted row
-			delete rowModifications.value[rowIndex]
-			delete rowExpandStates.value[rowIndex]
-
-			// Shift modification/expand state indices for rows after the deleted one
-			const newModifications: Record<number, boolean> = {}
-			const newExpandStates: Record<number, { childrenOpen?: boolean; expanded?: boolean }> = {}
-
-			for (const [key, value] of Object.entries(rowModifications.value)) {
-				const idx = parseInt(key)
-				if (idx > rowIndex) {
-					newModifications[idx - 1] = value
-				} else {
-					newModifications[idx] = value
-				}
-			}
-
-			for (const [key, value] of Object.entries(rowExpandStates.value)) {
-				const idx = parseInt(key)
-				if (idx > rowIndex) {
-					newExpandStates[idx - 1] = value
-				} else {
-					newExpandStates[idx] = value
-				}
-			}
-
-			rowModifications.value = newModifications
-			rowExpandStates.value = newExpandStates
+			renumberRows(before, oldIndex =>
+				oldIndex === rowIndex ? undefined : oldIndex > rowIndex ? oldIndex - 1 : oldIndex
+			)
 
 			return deletedRow
 		}
@@ -937,7 +1022,9 @@ export const createTableStore = (initData: {
 
 			// Insert the duplicated row after the original
 			const newIndex = rowIndex + 1
+			const before = [...rows.value]
 			rows.value.splice(newIndex, 0, duplicatedRow)
+			renumberAfterInsert(before, newIndex)
 
 			return newIndex
 		}
@@ -982,59 +1069,16 @@ export const createTableStore = (initData: {
 				return false
 			}
 
-			// Remove the row from its current position
+			const before = [...rows.value]
 			const [movedRow] = rows.value.splice(fromIndex, 1)
-
-			// Insert at the new position
 			rows.value.splice(toIndex, 0, movedRow)
-
-			// Update row modification and expand state indices
-			const newModifications: Record<number, boolean> = {}
-			const newExpandStates: Record<number, { childrenOpen?: boolean; expanded?: boolean }> = {}
-
-			for (const [key, value] of Object.entries(rowModifications.value)) {
-				const idx = parseInt(key)
-				let newIdx = idx
-
-				if (idx === fromIndex) {
-					// The moved row
-					newIdx = toIndex
-				} else if (fromIndex < toIndex) {
-					// Moving down: rows between fromIndex and toIndex shift up
-					if (idx > fromIndex && idx <= toIndex) {
-						newIdx = idx - 1
-					}
-				} else {
-					// Moving up: rows between toIndex and fromIndex shift down
-					if (idx >= toIndex && idx < fromIndex) {
-						newIdx = idx + 1
-					}
-				}
-
-				newModifications[newIdx] = value
-			}
-
-			for (const [key, value] of Object.entries(rowExpandStates.value)) {
-				const idx = parseInt(key)
-				let newIdx = idx
-
-				if (idx === fromIndex) {
-					newIdx = toIndex
-				} else if (fromIndex < toIndex) {
-					if (idx > fromIndex && idx <= toIndex) {
-						newIdx = idx - 1
-					}
-				} else {
-					if (idx >= toIndex && idx < fromIndex) {
-						newIdx = idx + 1
-					}
-				}
-
-				newExpandStates[newIdx] = value
-			}
-
-			rowModifications.value = newModifications
-			rowExpandStates.value = newExpandStates
+			// The moved row takes `toIndex`; the rows it passed shift one place toward `fromIndex`.
+			renumberRows(before, oldIndex => {
+				if (oldIndex === fromIndex) return toIndex
+				if (fromIndex < toIndex && oldIndex > fromIndex && oldIndex <= toIndex) return oldIndex - 1
+				if (toIndex < fromIndex && oldIndex >= toIndex && oldIndex < fromIndex) return oldIndex + 1
+				return oldIndex
+			})
 
 			return true
 		}
@@ -1047,8 +1091,7 @@ export const createTableStore = (initData: {
 		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
 		 * hides keep their places; the shown rows are reordered among the places they hold.
 		 *
-		 * Tree and Gantt tables are left as they are: tree rows name their parent, and Gantt arrows
-		 * their bars, by the rows' places, so renumbering the rows would break them.
+		 * Tree and Gantt tables are left as they are (#620).
 		 * @param rowIndex - A row's index before the reorder
 		 * @returns That row's index after it (the same index when no sort is active, or on a tree or
 		 * Gantt table)
@@ -1063,15 +1106,12 @@ export const createTableStore = (initData: {
 			const newIndexOf = rows.value.map((_, i) => i)
 			shownOrder.forEach((oldIndex, n) => (newIndexOf[oldIndex] = slots[n]))
 
+			const before = [...rows.value]
 			const reordered: TableRow[] = [...rows.value]
-			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = rows.value[oldIndex]))
-
-			const remap = <T>(byIndex: Record<number, T>) =>
-				Object.fromEntries(Object.entries(byIndex).map(([key, value]) => [newIndexOf[Number(key)] ?? key, value]))
+			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = before[oldIndex]))
 
 			rows.value = reordered
-			rowModifications.value = remap(rowModifications.value)
-			rowExpandStates.value = remap(rowExpandStates.value)
+			renumberRows(before, oldIndex => newIndexOf[oldIndex] ?? oldIndex)
 			sortState.value = { column: null, direction: null }
 
 			return newIndexOf[rowIndex] ?? rowIndex
