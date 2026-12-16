@@ -42,32 +42,41 @@ const mountTable = (rowActions: RowActionsConfig) =>
 describe('Row actions turned on without choosing any', { tags: ['component'] }, () => {
 	beforeEach(() => setActivePinia(createPinia()))
 
-	it.each<[string, RowActionsConfig]>([
-		['no actions', { enabled: true }],
-		['an empty set of actions', { enabled: true, actions: {} }],
-		['only actions turned off', { enabled: true, actions: { delete: false, add: { enabled: false } } }],
-		['no actions, as a dropdown', { enabled: true, forceDropdown: true }],
-	])('shows no row-actions column, button or menu for %s', (_, rowActions) => {
-		const wrapper = mountTable(rowActions)
+	const positions = ['before-index', 'after-index', 'end'] as const
 
-		expect(wrapper.find('.atable-row-actions').exists()).toBe(false)
-		expect(wrapper.find('.row-actions-toggle').exists()).toBe(false)
-		expect(wrapper.find('.row-actions-header').exists()).toBe(false)
-		expect(wrapper.vm.store.columnCount).toBe(2) // The index column and Item
+	describe.each(positions)('in the %s position', position => {
+		it.each<[string, RowActionsConfig]>([
+			['no actions', { enabled: true }],
+			['an empty set of actions', { enabled: true, actions: {} }],
+			['only actions turned off', { enabled: true, actions: { delete: false, add: { enabled: false } } }],
+			['no actions, as a dropdown', { enabled: true, forceDropdown: true }],
+		])('shows no row-actions column, button or menu for %s', (_, rowActions) => {
+			const wrapper = mountTable({ ...rowActions, position })
+
+			expect(wrapper.find('.atable-row-actions').exists()).toBe(false)
+			expect(wrapper.find('.row-actions-toggle').exists()).toBe(false)
+			expect(wrapper.find('.row-actions-header').exists()).toBe(false)
+			expect(wrapper.vm.store.columnCount).toBe(2) // The index column and Item
+		})
+
+		it('still shows the actions a config chooses', () => {
+			const wrapper = mountTable({
+				enabled: true,
+				forceDropdown: true,
+				actions: { delete: true, add: false },
+				position,
+			})
+
+			expect(wrapper.findAll('tbody .row-actions-toggle')).toHaveLength(2)
+			expect(wrapper.find('.row-actions-header').exists()).toBe(true)
+			expect(wrapper.findAll('tbody tr:first-child .row-action-menu-item').map(item => item.text())).toEqual([
+				'Delete Record',
+			])
+			expect(wrapper.vm.store.columnCount).toBe(3)
+		})
 	})
 
-	it('still shows the actions a config chooses', () => {
-		const wrapper = mountTable({ enabled: true, forceDropdown: true, actions: { delete: true, add: false } })
-
-		expect(wrapper.findAll('tbody .row-actions-toggle')).toHaveLength(2)
-		expect(wrapper.find('.row-actions-header').exists()).toBe(true)
-		expect(wrapper.findAll('tbody tr:first-child .row-action-menu-item').map(item => item.text())).toEqual([
-			'Delete Record',
-		])
-		expect(wrapper.vm.store.columnCount).toBe(3)
-	})
-
-	it('shows the column when an action is chosen with options', () => {
+	it('has row actions when one is chosen with options', () => {
 		const store = createTableStore({
 			columns,
 			rows: rows(),
@@ -77,7 +86,7 @@ describe('Row actions turned on without choosing any', { tags: ['component'] }, 
 		expect(store.hasRowActions).toBe(true)
 	})
 
-	it('shows no column when row actions are off, whatever is chosen', () => {
+	it('has no row actions when they are off, whatever is chosen', () => {
 		const store = createTableStore({
 			columns,
 			rows: rows(),

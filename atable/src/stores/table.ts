@@ -405,14 +405,15 @@ export const createTableStore = (initData: {
 			config.value.view ? ['list', 'tree', 'tree-gantt', 'list-expansion'].includes(config.value.view) : false
 		)
 
-		// How many cells one rendered row spans: data columns, the index/chevron column (`zeroColumn`) and the
-		// row-actions column when enabled. Every full-width row (empty state, footer, expanded panel) reads this.
 		// Whether rows show a row-actions column: row actions are on and the config chooses at least one, as a
 		// column of buttons that open an empty menu would offer something that does nothing (#634).
 		const hasRowActions = computed(
 			() => !!config.value.rowActions?.enabled && chosenRowActions(config.value.rowActions).length > 0
 		)
 
+		// How many cells one rendered row spans: data columns, the index/chevron column (`zeroColumn`) and the
+		// row-actions column when shown (`hasRowActions`). Every full-width row (empty state, footer,
+		// expanded panel) reads this.
 		const columnCount = computed(
 			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (hasRowActions.value ? 1 : 0)
 		)
