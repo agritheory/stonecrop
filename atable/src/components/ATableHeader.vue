@@ -78,7 +78,7 @@ const { columns, store } = defineProps<{
 const filterableColumns = computed(() => columns.filter(column => column.filterable))
 
 // Row actions header support — explicit return type resolves Pinia's inference chain
-const showRowActionsHeader = computed(() => store.config.rowActions?.enabled ?? false)
+const showRowActionsHeader = computed(() => store.hasRowActions)
 const rowActionsPosition = computed(() => store.config.rowActions?.position ?? 'before-index')
 
 const handleSort = (colIndex: number) => store.sortByColumn(colIndex)

@@ -109,7 +109,7 @@ const rowActionsConfig = computed((): RowActionsConfig => {
 })
 
 const showRowActions = computed(() => {
-	return rowActionsConfig.value.enabled
+	return store.hasRowActions
 })
 
 const actionsPosition = computed(() => {
