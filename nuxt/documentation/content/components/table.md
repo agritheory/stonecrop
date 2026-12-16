@@ -52,7 +52,7 @@ const columns = ref<TableColumn[]>([
 
 Setting `config.rowActions.enabled` adds a row-actions column, and `config.rowActions.actions` chooses what it offers: only the actions you list appear. Each action takes `true` for the defaults, or an options object with a `label`, `icon`, `handler`, or a per-row `disabled` predicate. The actions emit `row:add`, `row:delete`, `row:duplicate`, `row:insert-above`, `row:insert-below`, `row:move`, and `row:open`.
 
-On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Tree and Gantt tables keep the rows' own order, because their parents and arrows point at rows by their places.
+On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Tree and Gantt tables do the same.
 
 ::demo-panel
 :::client-only
@@ -257,7 +257,7 @@ const columns = ref<TableColumn[]>([{ label: 'Account', name: 'account', align: 
 
 ## Gantt View
 
-`config.view: 'gantt'` needs one `pinned` column for the row label; every column after it forms the timeline backdrop. Each row's `gantt` field (`startIndex`/`endIndex`, both column-index based, plus a `color`) draws that row's bar across the timeline. `gantt:drag` fires when a bar is resized or moved; `connection:event` fires when a dependency line between two bars is created or deleted (toggle with `config.dependencyGraph`).
+`config.view: 'gantt'` needs one `pinned` column for the row label; every column after it forms the timeline backdrop. Each row's `gantt` field (`startIndex`/`endIndex`, both column-index based, plus a `color`) draws that row's bar across the timeline. `gantt:drag` fires when a bar is resized or moved; `connection:event` fires when a dependency line between two bars is created or deleted, and when a row action on a sorted table renumbers a line's bars, as a delete of the old line and a create of the renamed one (toggle with `config.dependencyGraph`).
 
 ::demo-panel
 :::client-only
@@ -325,7 +325,7 @@ rows:
   - ['`row:move`', '`RowMoveEvent`', 'A row was dragged to a new position.']
   - ['`columns:update`', '`TableColumn[]`', 'Column order/width/visibility changed.']
   - ['`gantt:drag`', '`GanttDragEvent`', 'A Gantt bar was resized or moved (Gantt views only).']
-  - ['`connection:event`', '`ConnectionEvent`', 'A Gantt dependency line was created or deleted (Gantt views only).']
+  - ['`connection:event`', '`ConnectionEvent`', 'A Gantt dependency line was created or deleted, or renamed by a row action on a sorted table, sent as a delete and a create (Gantt views only).']
 ---
 ::
 

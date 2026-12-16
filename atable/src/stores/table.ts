@@ -56,6 +56,27 @@ function comparableValue(cellValue: unknown, column: TableColumn): unknown {
 	return category === 'quantity' ? (field('stockQty') ?? field('qty')) : (field('baseAmount') ?? field('amount'))
 }
 
+/**
+ * The id of a Gantt bar, from the row and column its cell sits in. Arrows name their bars by it.
+ * @internal
+ */
+export const ganttBarId = (rowIndex: number, colIndex: number) => `gantt-bar-row-${rowIndex}-col-${colIndex}`
+
+/** The row and column a Gantt bar's id names, or undefined for an id `ganttBarId` did not make. */
+const parseGanttBarId = (barId: string): { rowIndex: number; colIndex: number } | undefined => {
+	const match = /^gantt-bar-row-(\d+)-col-(\d+)$/.exec(barId)
+	return match ? { rowIndex: Number(match[1]), colIndex: Number(match[2]) } : undefined
+}
+
+/**
+ * The id of the handle at one end of a Gantt bar.
+ * @internal
+ */
+export const ganttHandleId = (barId: string, side: 'left' | 'right') => `${barId}-connection-${side}`
+
+/** The id of the arrow between two handles. */
+const connectionPathId = (fromHandleId: string, toHandleId: string) => `connection-${fromHandleId}-${toHandleId}`
+
 function isNodeOpen(rowIndex: number, treeDisplay: TableDisplay[]): boolean {
 	const row = treeDisplay[rowIndex]
 	if (row.isRoot) {
@@ -386,9 +407,6 @@ export const createTableStore = (initData: {
 		const hasPinnedColumns = computed(() => columns.value.some(col => col.pinned))
 		const isGanttView = computed(() => config.value.view === 'gantt' || config.value.view === 'tree-gantt')
 		const isTreeView = computed(() => config.value.view === 'tree' || config.value.view === 'tree-gantt')
-		// Tree rows name their parent, and Gantt arrows their bars, by the rows' places: row actions
-		// there keep the rows' own order rather than taking the order a sort shows (#601).
-		const keepsRowOrder = computed(() => isTreeView.value || isGanttView.value)
 		const isDependencyGraphEnabled = computed(() => {
 			const currentConfig = config.value
 			return currentConfig.view === 'gantt' || currentConfig.view === 'tree-gantt'
@@ -410,6 +428,40 @@ export const createTableStore = (initData: {
 		const columnCount = computed(
 			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (config.value.rowActions?.enabled ? 1 : 0)
 		)
+
+		// How the active sort orders two rows, or null when no sort is active.
+		const sortCompare = computed(() => {
+			if (sortState.value.column === null || !sortState.value.direction) return null
+			const column = columns.value[sortState.value.column]
+			const direction = sortState.value.direction
+
+			const compare = (a: TableRow, b: TableRow) => {
+				let aVal = comparableValue(a[column.name], column)
+				let bVal = comparableValue(b[column.name], column)
+
+				if (aVal === null || aVal === undefined) aVal = ''
+				if (bVal === null || bVal === undefined) bVal = ''
+
+				// By version precedence, the order the `semver` Postgres type sorts in: 1.2.0 before 1.10.0.
+				if (componentCategory(column.component) === 'semver') {
+					const cmp = compareSemver(String(aVal), String(bVal))
+					return direction === 'asc' ? cmp : -cmp
+				}
+
+				const aNum = Number(aVal)
+				const bNum = Number(bVal)
+				const isNumeric = !isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== ''
+
+				if (isNumeric) {
+					return direction === 'asc' ? aNum - bNum : bNum - aNum
+				} else {
+					const aStr = String(aVal).toLowerCase()
+					const bStr = String(bVal).toLowerCase()
+					return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
+				}
+			}
+			return compare
+		})
 
 		const filteredRows = computed(() => {
 			let filtered: Array<TableRow & { originalIndex: number }> = rows.value.map((row, originalIndex) => ({
@@ -440,36 +492,8 @@ export const createTableStore = (initData: {
 			})
 
 			// Apply sorting if active
-			if (sortState.value.column !== null && sortState.value.direction) {
-				const column = columns.value[sortState.value.column]
-				const direction = sortState.value.direction
-
-				const compare = (a: TableRow, b: TableRow) => {
-					let aVal = comparableValue(a[column.name], column)
-					let bVal = comparableValue(b[column.name], column)
-
-					if (aVal === null || aVal === undefined) aVal = ''
-					if (bVal === null || bVal === undefined) bVal = ''
-
-					// By version precedence, the order the `semver` Postgres type sorts in: 1.2.0 before 1.10.0.
-					if (componentCategory(column.component) === 'semver') {
-						const cmp = compareSemver(String(aVal), String(bVal))
-						return direction === 'asc' ? cmp : -cmp
-					}
-
-					const aNum = Number(aVal)
-					const bNum = Number(bVal)
-					const isNumeric = !isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== ''
-
-					if (isNumeric) {
-						return direction === 'asc' ? aNum - bNum : bNum - aNum
-					} else {
-						const aStr = String(aVal).toLowerCase()
-						const bStr = String(bVal).toLowerCase()
-						return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
-					}
-				}
-
+			const compare = sortCompare.value
+			if (compare) {
 				filtered = isTreeView.value ? sortTree(filtered, compare) : filtered.toSorted(compare)
 			}
 
@@ -784,7 +808,7 @@ export const createTableStore = (initData: {
 			}
 
 			const connection: ConnectionPath = {
-				id: `connection-${fromHandleId}-${toHandleId}`,
+				id: connectionPathId(fromHandleId, toHandleId),
 				from: {
 					barId: fromHandle.barId,
 					side: fromHandle.side,
@@ -1075,19 +1099,29 @@ export const createTableStore = (initData: {
 		 *
 		 * A row action that places a row (insert, add, move) has to work in the order the rows are
 		 * shown, and a sort would carry the row straight off to wherever it sorts. So the shown
-		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
-		 * hides keep their places; the shown rows are reordered among the places they hold.
+		 * order is kept and the sort lifted: the rows stay where they are on screen. On a list, rows a
+		 * filter hides keep their places and the shown rows are reordered among the places they hold; on a
+		 * tree, the hidden rows are ordered with the rest, so each stays under its parent.
 		 *
-		 * Tree and Gantt tables are left as they are (#620).
+		 * What points at rows by their places follows them: a tree row's `parent`, and the bars a
+		 * Gantt arrow joins, whose ids carry their row's index.
 		 * @param rowIndex - A row's index before the reorder
-		 * @returns That row's index after it (the same index when no sort is active, or on a tree or
-		 * Gantt table)
+		 * @returns That row's index after it (the same index when no sort is active)
 		 */
 		const applySortOrder = (rowIndex: number): number => {
-			if (keepsRowOrder.value) return rowIndex
 			if (sortState.value.column === null || !sortState.value.direction) return rowIndex
 
-			const shownOrder = filteredRows.value.map(row => row.originalIndex)
+			// On a tree, every row is ordered the way the sort orders the tree, the rows a filter hides too: each
+			// under its parent, siblings sorted. Reordering only the shown rows among their places would leave a
+			// hidden row where it was while the rows around it move, so it would read as another parent's row.
+			const compare = sortCompare.value
+			const shownOrder =
+				isTreeView.value && compare
+					? sortTree(
+							rows.value.map((row, originalIndex) => ({ ...row, originalIndex })),
+							compare
+						).map(row => row.originalIndex)
+					: filteredRows.value.map(row => row.originalIndex)
 			const slots = shownOrder.toSorted((a, b) => a - b)
 			// newIndexOf[old] = new: the nth shown row takes the nth of the places the shown rows hold.
 			const newIndexOf = rows.value.map((_, i) => i)
@@ -1095,6 +1129,19 @@ export const createTableStore = (initData: {
 
 			const reordered: TableRow[] = [...rows.value]
 			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = rows.value[oldIndex]))
+
+			// An arrow names its bars by id, and a bar's id carries its row's index.
+			const renumberBar = (barId: string) => {
+				const bar = parseGanttBarId(barId)
+				return bar ? ganttBarId(newIndexOf[bar.rowIndex] ?? bar.rowIndex, bar.colIndex) : barId
+			}
+			connectionPaths.value = connectionPaths.value.map(connection => {
+				const from = { ...connection.from, barId: renumberBar(connection.from.barId) }
+				const to = { ...connection.to, barId: renumberBar(connection.to.barId) }
+				if (from.barId === connection.from.barId && to.barId === connection.to.barId) return connection
+				const connectionId = connectionPathId(ganttHandleId(from.barId, from.side), ganttHandleId(to.barId, to.side))
+				return { ...connection, id: connectionId, from, to }
+			})
 
 			rows.value = reordered
 			reindexRows(oldIndex => newIndexOf[oldIndex] ?? oldIndex)
@@ -1106,15 +1153,8 @@ export const createTableStore = (initData: {
 		/**
 		 * The index of the row shown next to a row, above (`-1`) or below (`1`) it, after any filter
 		 * and sort; `-1` when the row is shown first (or last) or isn't shown.
-		 *
-		 * On a tree or Gantt table it is the next row in the rows' own order instead, as the rows
-		 * there are never reordered to match a sort (see `applySortOrder`).
 		 */
 		const shownNeighbour = (rowIndex: number, step: -1 | 1): number => {
-			if (keepsRowOrder.value) {
-				const next = rowIndex + step
-				return next >= 0 && next < rows.value.length ? next : -1
-			}
 			const shown = filteredRows.value
 			const position = shown.findIndex(row => row.originalIndex === rowIndex)
 			if (position < 0) return -1

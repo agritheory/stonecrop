@@ -524,8 +524,7 @@ const addFirstRow = () => {
 }
 
 // Actions that place a row: on a sorted table they act in the order shown, so the shown order
-// becomes the rows' own order first (#601). Not on tree or Gantt tables, whose parents and arrows
-// point at rows by their places.
+// becomes the rows' own order first (#601), on tree and Gantt tables too (#620).
 const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
@@ -538,11 +537,18 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		return
 	}
 	let reordered = false
-	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
+	let renamedArrows: { before: ConnectionPath; after: ConnectionPath }[] = []
+	if (placingActions.has(actionType) && store.sortState.column !== null) {
 		// The app gets the rows once, after the action below, so the reorder and the action reach
 		// it as one change (and one Undo step).
+		const connectionsBefore = store.connectionPaths
 		rowIndex = store.applySortOrder(rowIndex)
 		reordered = true
+		// The reorder renumbers the bars an arrow joins, and so the arrow's id.
+		renamedArrows = store.connectionPaths.flatMap((after, index) => {
+			const before = connectionsBefore[index]
+			return before && before.id !== after.id ? [{ before, after }] : []
+		})
 	}
 	switch (actionType) {
 		case 'add': {
@@ -602,6 +608,10 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			break
 		}
 	}
+	// Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
+	// delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
+	renamedArrows.forEach(({ before }) => handleConnectionDelete(before))
+	renamedArrows.forEach(({ after }) => handleConnectionCreate(after))
 }
 
 defineExpose({
