@@ -1,5 +1,11 @@
 # Change Log - @stonecrop/node-editor
 
+## 0.65.10
+
+### Patch Changes
+
+- @stonecrop/schema@0.65.10
+
 ## 0.65.9
 
 ### Patch Changes

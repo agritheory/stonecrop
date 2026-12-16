@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.10
+
+### Patch Changes
+
+- 7ffab47: Clicking Add row on a sorted table keeps the rows where they're shown: the shown order becomes the rows' own order, the sort is cleared and the new row goes last, instead of every row going back to the order it had before the sort.
+- @stonecrop/schema@0.65.10
+  - @stonecrop/themes@0.65.10
+  - @stonecrop/utilities@0.65.10
+
 ## 0.65.9
 
 ### Patch Changes
