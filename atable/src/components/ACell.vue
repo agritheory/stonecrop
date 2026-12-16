@@ -112,8 +112,8 @@ const arithmeticCell = computed(
 const timeCell = computed(() => !column.value.format && componentCategory(column.value.component) === 'time')
 
 // The browser edits a contenteditable cell around this span: it can type or paste beside it, or remove it when the
-// cell's text is replaced. Vue patches only the span it rendered, so a write or a commit puts the span back in the cell
-// and draws the value in it.
+// cell's text is replaced. Vue patches only the span it rendered, so a write moves text typed beside it into it, and a
+// commit puts it back in the cell to draw the result.
 const textSpan = useTemplateRef<HTMLSpanElement>('textSpan')
 
 // The same arithmetic as the form's ANumericInput, with the cell's text as the box. It is read once the cell is left
@@ -562,9 +562,10 @@ const updateCellData = (payload: Event) => {
 
 	const cursorPosition = saveCursorPosition()
 
-	// Put the cell's text back in the span before the write: the written value is drawn there (see textSpan).
+	// Where the browser typed beside the span (see textSpan), put the text in the span before the write. Where it
+	// replaced the span, its text is the cell's whole text and stays.
 	const span = textSpan.value
-	if (span && !(target.childNodes.length === 1 && target.firstChild === span)) {
+	if (span && span.parentNode === target && target.childNodes.length > 1) {
 		const typed = target.textContent ?? ''
 		target.replaceChildren(span)
 		span.textContent = typed

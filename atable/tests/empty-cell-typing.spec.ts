@@ -19,6 +19,8 @@ const columns: TableColumn[] = [
 	{ label: 'Resource', name: 'resource', align: 'left', edit: true, width: '20ch' },
 	{ label: 'UOM', name: 'uom', align: 'left', edit: true, width: '10ch' },
 	{ label: 'Note', name: 'note', align: 'left', edit: true, width: '20ch' },
+	{ label: 'Due', name: 'due', align: 'left', edit: true, width: '16ch', component: 'ADate' },
+	{ label: 'Owner', name: 'owner', align: 'left', edit: true, width: '16ch', linkDoctype: 'Person' },
 ]
 
 // Type `text` at the caret: into the text node it sits in, as a browser does.
@@ -49,6 +51,7 @@ describe('typing into an empty text cell', () => {
 				rows: [{ resource: 'Salesperson', uom: 'Nos' }, { resource: 'Driver' }],
 				columns,
 				config: { view: 'list' },
+				linkResolver: async (_doctype: string, value: string) => (value === 'u2' ? 'Ulf' : undefined),
 				'onUpdate:rows': (rows: TableRow[]) => void emitted.push(rows),
 			},
 			global: {
@@ -184,6 +187,61 @@ describe('typing into an empty text cell', () => {
 		expect(emitted.at(-1)?.[1].uom).toBe('Hour')
 		expect(cell.element.textContent).toBe('Hour')
 		expect(cell.element.querySelectorAll('b, i')).toHaveLength(0)
+	})
+
+	// Firefox's shape, as measured: typing that replaces a cell's text replaces its span too, and goes into the cell.
+	it('keeps a date typed into a date cell as typed, with a pause in it', async () => {
+		const { wrapper, emitted } = mountTable()
+		const date = wrapper.find('td.atable-cell[data-rowindex="1"][data-colindex="3"]')
+
+		;(date.element as HTMLElement).focus()
+		await nextTick()
+		const typed = document.createTextNode('2026')
+		date.element.replaceChildren(typed)
+		const range = document.createRange()
+		range.setStart(typed, 4)
+		range.collapse(true)
+		window.getSelection()!.removeAllRanges()
+		window.getSelection()!.addRange(range)
+		await date.trigger('input')
+		vi.advanceTimersByTime(300)
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+
+		typeAtCaret('-12-17')
+		await date.trigger('input')
+		vi.advanceTimersByTime(300)
+		await wrapper.vm.$nextTick()
+
+		expect(emitted.at(-1)?.[1].due).toBe('2026-12-17')
+	})
+
+	// The same shape in a link cell, which draws the name its link resolves to.
+	it('keeps a link typed into a link cell as typed, with a pause in it', async () => {
+		const { wrapper, emitted } = mountTable()
+		const link = wrapper.find('td.atable-cell[data-rowindex="1"][data-colindex="4"]')
+
+		;(link.element as HTMLElement).focus()
+		await nextTick()
+		const typed = document.createTextNode('u2')
+		link.element.replaceChildren(typed)
+		const range = document.createRange()
+		range.setStart(typed, 2)
+		range.collapse(true)
+		window.getSelection()!.removeAllRanges()
+		window.getSelection()!.addRange(range)
+		await link.trigger('input')
+		vi.advanceTimersByTime(300)
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+		await wrapper.vm.$nextTick()
+
+		typeAtCaret('x')
+		await link.trigger('input')
+		vi.advanceTimersByTime(300)
+		await wrapper.vm.$nextTick()
+
+		expect(emitted.at(-1)?.[1].owner).toBe('u2x')
 	})
 
 	// Tab and a click both end in the next cell's focus(). jsdom moves no focus when the caret is placed, so the test
