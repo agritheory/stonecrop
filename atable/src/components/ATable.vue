@@ -237,7 +237,7 @@ const emptyIsFiltered = computed(() => store.rows.length > 0)
 // Once the table has rows, the empty row's Add row goes with it; a table that can take new rows
 // keeps offering one below its rows. It waits for the last page, where a row added at the end
 // lands, and steps aside while filters are set, since a blank row would likely be hidden by them.
-// A sort doesn't hide it: clicking it clears the sort (see addFirstRow).
+// A sort doesn't hide it: clicking it keeps the shown order and clears the sort (see addFirstRow).
 const showAddRow = computed(
 	() =>
 		Boolean(store.config.addable) &&
@@ -499,19 +499,40 @@ const addRowAt = (position: 'start' | 'end' | number) => {
 }
 
 /**
+ * On a sorted table, make the shown order the rows' own order and clear the sort, so the rows stay where they
+ * are on screen when one is placed among them. The app gets the rows once, after the caller places the row, so
+ * the reorder and the placing reach it as one change (and one Undo step).
+ * @returns The row's index after the reorder, and `sendRenamedArrows`, to call once the app has the rows.
+ */
+const takeShownOrder = (rowIndex: number) => {
+	const connectionsBefore = store.connectionPaths
+	const newRowIndex = store.applySortOrder(rowIndex)
+	// The reorder renumbers the bars an arrow joins, and so the arrow's id.
+	const renamedArrows = store.connectionPaths.flatMap((after, index) => {
+		const before = connectionsBefore[index]
+		return before && before.id !== after.id ? [{ before, after }] : []
+	})
+	// Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
+	// delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
+	const sendRenamedArrows = () => {
+		renamedArrows.forEach(({ before }) => handleConnectionDelete(before))
+		renamedArrows.forEach(({ after }) => handleConnectionCreate(after))
+	}
+	return { rowIndex: newRowIndex, sendRenamedArrows }
+}
+
+/**
  * Add row from the empty-state row or the add row below the rows: the same path as the row
  * action's add, so hosts see one `row:add`.
  */
 const addFirstRow = () => {
 	// The empty row goes once the first row is in, taking a focused Add row with it: hand focus on to the Add row below.
 	const focusInEmptyRow = !!document.activeElement?.closest('.atable-empty-row')
-	// A blank row would sort away from Add row (to the top, ascending). Clear the sort so the new row
-	// lands at the bottom, next to Add row.
-	if (store.sortState.column !== null) {
-		store.sortState.column = null
-		store.sortState.direction = null
-	}
+	// A blank row would sort away from Add row (to the top, ascending). Keep the rows in the order shown and
+	// clear the sort, so the new row lands at the bottom, next to Add row, and no other row moves (#639).
+	const { sendRenamedArrows } = takeShownOrder(-1)
 	addRowAt('end')
+	sendRenamedArrows()
 	// On a full last page the new row starts a page of its own; follow it there, so it shows and
 	// Add row stays below it. Add row only shows on the last page, so one step is enough. Step now,
 	// before the next render: waiting would drop Add row for a render and lose its keyboard focus.
@@ -537,18 +558,10 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		return
 	}
 	let reordered = false
-	let renamedArrows: { before: ConnectionPath; after: ConnectionPath }[] = []
+	let sendRenamedArrows: (() => void) | undefined
 	if (placingActions.has(actionType) && store.sortState.column !== null) {
-		// The app gets the rows once, after the action below, so the reorder and the action reach
-		// it as one change (and one Undo step).
-		const connectionsBefore = store.connectionPaths
-		rowIndex = store.applySortOrder(rowIndex)
+		;({ rowIndex, sendRenamedArrows } = takeShownOrder(rowIndex))
 		reordered = true
-		// The reorder renumbers the bars an arrow joins, and so the arrow's id.
-		renamedArrows = store.connectionPaths.flatMap((after, index) => {
-			const before = connectionsBefore[index]
-			return before && before.id !== after.id ? [{ before, after }] : []
-		})
 	}
 	switch (actionType) {
 		case 'add': {
@@ -608,10 +621,7 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			break
 		}
 	}
-	// Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
-	// delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
-	renamedArrows.forEach(({ before }) => handleConnectionDelete(before))
-	renamedArrows.forEach(({ after }) => handleConnectionCreate(after))
+	sendRenamedArrows?.()
 }
 
 defineExpose({

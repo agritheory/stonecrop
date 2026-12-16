@@ -644,6 +644,90 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 		})
 	})
 
+	// #639: the Add row button below the rows keeps the shown order too.
+	describe('Add row below the rows', () => {
+		const clickAddRow = async (wrapper: ReturnType<typeof mountTable>) => {
+			await wrapper.find('.atable-add-row button').trigger('click')
+			await nextTick()
+		}
+
+		it('keeps the rows in the order shown and puts the new row last', async () => {
+			const wrapper = mountTable(widgets(), { view: 'list', addable: true })
+			wrapper.vm.store.sortByColumn(0)
+			wrapper.vm.store.sortByColumn(0)
+			await nextTick()
+			expect(shown(wrapper)).toEqual(['Widget C', 'Widget B', 'Widget A'])
+
+			await clickAddRow(wrapper)
+
+			expect(shown(wrapper)).toEqual(['Widget C', 'Widget B', 'Widget A', ''])
+			expect(own(wrapper)).toEqual(['Widget C', 'Widget B', 'Widget A', ''])
+			expect(wrapper.vm.store.sortState).toEqual({ column: null, direction: null })
+			expect(wrapper.emitted('row:add')).toEqual([[{ rowIndex: 3, row: {} }]])
+			// The reorder and the new row reach the app as one change.
+			expect(wrapper.emitted('update:rows')).toEqual([
+				[[{ item: 'Widget C', qty: 2 }, { item: 'Widget B', qty: 1 }, { item: 'Widget A', qty: 3 }, {}]],
+			])
+		})
+
+		it('keeps the order shown across pages, and shows the new row on the last one', async () => {
+			const wrapper = mountTable(widgets(), { view: 'list', addable: true, pageSize: 3 })
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+
+			await clickAddRow(wrapper)
+
+			expect(own(wrapper)).toEqual(['Widget B', 'Widget C', 'Widget A', ''])
+			expect(wrapper.findAllComponents(ARow).map(row => row.props('rowIndex'))).toEqual([3])
+		})
+
+		it('keeps every row under its parent on a tree', async () => {
+			const wrapper = mountTable(
+				[
+					{ item: 'Assets', indent: 0 },
+					{ item: 'Cash', parent: 0, indent: 1 },
+					{ item: 'Expenses', indent: 0 },
+					{ item: 'Travel', parent: 2, indent: 1 },
+				],
+				{ view: 'tree', addable: true, defaultTreeExpansion: 'branch' }
+			)
+			wrapper.vm.store.sortByColumn(0)
+			wrapper.vm.store.sortByColumn(0)
+			await nextTick()
+
+			await clickAddRow(wrapper)
+
+			expect(own(wrapper)).toEqual(['Expenses', 'Travel', 'Assets', 'Cash', ''])
+			expect(wrapper.vm.store.rows.map((row: TableRow) => row.parent)).toEqual([undefined, 0, undefined, 2, undefined])
+		})
+
+		it('keeps a Gantt arrow on its bars and tells the app its new id', async () => {
+			const wrapper = mountTable(
+				widgets().map(row => ({ ...row, gantt: { startIndex: 1, endIndex: 2 } })),
+				{ view: 'gantt', addable: true }
+			)
+			// Widget A (row 0) to Widget B (row 1).
+			const arrow = {
+				id: 'connection-gantt-bar-row-0-col-1-connection-right-gantt-bar-row-1-col-1-connection-left',
+				from: { barId: 'gantt-bar-row-0-col-1', side: 'right' as const },
+				to: { barId: 'gantt-bar-row-1-col-1', side: 'left' as const },
+			}
+			wrapper.vm.store.connectionPaths = [arrow]
+			wrapper.vm.store.sortByColumn(1)
+			await nextTick()
+
+			await clickAddRow(wrapper)
+
+			expect(own(wrapper)).toEqual(['Widget B', 'Widget C', 'Widget A', ''])
+			const [moved] = wrapper.vm.store.connectionPaths
+			expect([moved.from.barId, moved.to.barId]).toEqual(['gantt-bar-row-2-col-1', 'gantt-bar-row-0-col-1'])
+			expect(wrapper.emitted('connection:event')).toEqual([
+				[{ type: 'delete', connection: arrow }],
+				[{ type: 'create', connection: moved }],
+			])
+		})
+	})
+
 	it("leaves a list table's own parent column alone", async () => {
 		const wrapper = mountTable([
 			{ item: 'Widget A', qty: 3, parent: 0 },
