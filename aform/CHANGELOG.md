@@ -1,5 +1,56 @@
 # Change Log - @stonecrop/aform
 
+## 0.65.6
+
+### Patch Changes
+
+- Updated dependencies [1e8d9a9]
+  - @stonecrop/atable@0.65.6
+  - @stonecrop/schema@0.65.6
+  - @stonecrop/themes@0.65.6
+  - @stonecrop/utilities@0.65.6
+
+## 0.65.5
+
+### Patch Changes
+
+- Updated dependencies [92f39fb]
+  - @stonecrop/atable@0.65.5
+  - @stonecrop/schema@0.65.5
+  - @stonecrop/themes@0.65.5
+  - @stonecrop/utilities@0.65.5
+
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+- Updated dependencies [bfbddaf]
+  - @stonecrop/atable@0.65.4
+  - @stonecrop/schema@0.65.4
+  - @stonecrop/themes@0.65.4
+  - @stonecrop/utilities@0.65.4
+
+## 0.65.3
+
+### Patch Changes
+
+- Updated dependencies [9bb58ff]
+  - @stonecrop/atable@0.65.3
+  - @stonecrop/schema@0.65.3
+  - @stonecrop/themes@0.65.3
+  - @stonecrop/utilities@0.65.3
+
+## 0.65.2
+
+### Patch Changes
+
+- Updated dependencies [3ea1315]
+  - @stonecrop/atable@0.65.2
+  - @stonecrop/schema@0.65.2
+  - @stonecrop/themes@0.65.2
+  - @stonecrop/utilities@0.65.2
+
 ## 0.65.1
 
 ### Patch Changes

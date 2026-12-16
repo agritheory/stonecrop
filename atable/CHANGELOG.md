@@ -1,5 +1,51 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.6
+
+### Patch Changes
+
+- 1e8d9a9: Adding, inserting, duplicating, deleting or moving a row keeps every other tree row under its own parent and each row's collapsed state and open panel on that row; deleting a tree row, or moving one past its parent or its first child, no longer freezes the table.
+- @stonecrop/schema@0.65.6
+  - @stonecrop/themes@0.65.6
+  - @stonecrop/utilities@0.65.6
+
+## 0.65.5
+
+### Patch Changes
+
+- 92f39fb: A top-level tree row with no rows under it no longer shows an expand arrow, and clicking a row with nothing under it no longer changes anything.
+- @stonecrop/schema@0.65.5
+  - @stonecrop/themes@0.65.5
+  - @stonecrop/utilities@0.65.5
+
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+- Updated dependencies [bfbddaf]
+  - @stonecrop/schema@0.65.4
+  - @stonecrop/themes@0.65.4
+  - @stonecrop/utilities@0.65.4
+
+## 0.65.3
+
+### Patch Changes
+
+- 9bb58ff: The "All records loaded" note under a table that loads from the server counts every loaded record, not only the rows a filter leaves. With 4 records loaded and a filter showing 1, it still reads "All 4 records loaded."
+- @stonecrop/schema@0.65.3
+  - @stonecrop/themes@0.65.3
+  - @stonecrop/utilities@0.65.3
+
+## 0.65.2
+
+### Patch Changes
+
+- 3ea1315: The paging buttons keep keyboard focus when pressed. While a page loads, Load more, Next and Previous look disabled and ignore presses, but keep focus, so Enter works again as soon as the page arrives. When Next reaches the last page, focus moves to Previous, and when Previous reaches the first, focus moves to Next. When the last Load more leaves no button, focus moves to the note that all records are loaded, which shows the focus ring. When Try again brings the rows, focus moves to Load more if there is one, and stays on Try again if the retry fails. Focus is only moved when it is still on the pressed button, or has dropped to the page because that button went away: if you have moved on while a page loads, by moving focus or clicking elsewhere, it stays where you put it, and if you have scrolled away, the page is not scrolled back.
+- @stonecrop/schema@0.65.2
+  - @stonecrop/themes@0.65.2
+  - @stonecrop/utilities@0.65.2
+
 ## 0.65.1
 
 ### Patch Changes

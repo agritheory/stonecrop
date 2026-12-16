@@ -207,6 +207,7 @@ const pagination = useTablePagination({
 	pageSize: () => store.config.pageSize,
 	getRecords,
 	sourceKey: () => sourceKey,
+	heldCount: () => store.rows.length,
 })
 
 const {
@@ -536,20 +537,17 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		return
 	}
 	let reordered = false
+	let renamedArrows: { before: ConnectionPath; after: ConnectionPath }[] = []
 	if (placingActions.has(actionType) && store.sortState.column !== null) {
 		// The app gets the rows once, after the action below, so the reorder and the action reach
 		// it as one change (and one Undo step).
 		const connectionsBefore = store.connectionPaths
 		rowIndex = store.applySortOrder(rowIndex)
 		reordered = true
-		// The reorder renumbers the bars an arrow joins, and so the arrow's id: tell an app that keeps the
-		// arrows it hears about, so a later delete names an arrow it has.
-		store.connectionPaths.forEach((connection, index) => {
+		// The reorder renumbers the bars an arrow joins, and so the arrow's id.
+		renamedArrows = store.connectionPaths.flatMap((after, index) => {
 			const before = connectionsBefore[index]
-			if (before && before.id !== connection.id) {
-				handleConnectionDelete(before)
-				handleConnectionCreate(connection)
-			}
+			return before && before.id !== after.id ? [{ before, after }] : []
 		})
 	}
 	switch (actionType) {
@@ -610,6 +608,10 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			break
 		}
 	}
+	// Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
+	// delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
+	renamedArrows.forEach(({ before }) => handleConnectionDelete(before))
+	renamedArrows.forEach(({ after }) => handleConnectionCreate(after))
 }
 
 defineExpose({

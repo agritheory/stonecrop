@@ -3160,6 +3160,7 @@ export function useTablePagination(options: UseTablePaginationOptions): TablePag
 // @public
 export interface UseTablePaginationOptions {
     getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>;
+    heldCount?: MaybeRefOrGetter<number | undefined>;
     pageSize?: MaybeRefOrGetter<number | undefined>;
     rows: MaybeRefOrGetter<FilteredTableRow[]>;
     sourceKey?: MaybeRefOrGetter<string | undefined>;

@@ -1,5 +1,19 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.65.6
+
+## 0.65.5
+
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+
+## 0.65.3
+
+## 0.65.2
+
 ## 0.65.1
 
 ## 0.65.0
