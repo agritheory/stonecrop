@@ -362,31 +362,56 @@ const changeMeridiem = () => {
 	meridiem.value = meridiem.value == 'PM' ? 'AM' : 'PM'
 }
 
+// Whether the browser's locale writes a time on a 12-hour clock, as `formatTimeOfDay` shows one in a table's cell.
+const localeUses12Hours = () => {
+	const { hourCycle } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions()
+	return hourCycle === 'h11' || hourCycle === 'h12'
+}
+
 const pasteInput = (event: ClipboardEvent, pasteAllFields = false) => {
 	event.stopPropagation()
 	event.preventDefault()
 
 	const clipboardData = event.clipboardData
 	if (!clipboardData) return
-	let pastedData: string = clipboardData.getData('Text')
+	const pasted = clipboardData.getData('Text').trim()
 
-	pastedData = pastedData.replace(/[^0-9]/g, '')
+	// A pasted time of day (`2:30 PM`, `14:30`, `14.30`, `9pm`) sets that time, whichever box it lands in: its
+	// afternoon is never dropped by reading only its digits. Where the locale uses a 12-hour clock, an hour from 1 to
+	// 12 without AM or PM keeps the field's own, as typing it does: `2:30` in an evening field is 2:30 PM. Every other
+	// time sets the field's AM/PM: it names one, its hour is 0 or 13–23, or the locale writes `9:30` for the morning.
+	// Seconds are refused in a field with no box to show them.
+	const time = parseTime(pasted)
+	if (time) {
+		if (!useSeconds && time.seconds !== 0) return
+		const namesMeridiem = /[ap]\.?\s*m?\.?$/i.test(pasted)
+		if (!allowMilitaryTime && !namesMeridiem && time.hours >= 1 && time.hours <= 12 && localeUses12Hours()) {
+			time.hours = meridiem.value === 'PM' ? (time.hours % 12) + 12 : time.hours % 12
+		}
+		showTime(time)
+		confirmTime()
+		return
+	}
 
-	if (pasteAllFields) {
+	// Anything else is taken only as digits, as typing takes it. Text that isn't one (`after lunch`, `3x`) is
+	// refused, and the field stays as it was: it never empties a box, which would empty the field on leaving it.
+	// One or two digits pasted into the hours box set only the hours, as typing them does; a longer run such as
+	// `1430` spreads across the boxes, its AM/PM read as a time's is.
+	let pastedData = pasted
+	if (pasteAllFields && !/^\d{1,2}$/.test(pastedData)) {
+		if (!/^\d{3,6}$/.test(pastedData)) return
 		if (pastedData.length % 2 != 0) pastedData = '0' + pastedData
-		if (pastedData.length < 3) pastedData += '00'
-		if (pastedData.length < 5) pastedData += '00'
+		pastedData = pastedData.padEnd(6, '0')
+		if (!useSeconds && pastedData.slice(4, 6) !== '00') return
 
-		const timeUnits = pastedData.match(/(..?)/g)
-		if (!timeUnits || timeUnits.length < 3) return
-
-		timeData.seconds = timeUnits[2]
-		timeData.minutes = timeUnits[1]
-		timeData.hours = timeUnits[0]
+		timeData.seconds = pastedData.slice(4, 6)
+		timeData.minutes = pastedData.slice(2, 4)
+		timeData.hours = pastedData.slice(0, 2)
+		if (!allowMilitaryTime && !localeUses12Hours()) meridiem.value = Number(timeData.hours) >= 12 ? 'PM' : 'AM'
 		confirmTime()
 		if (!allowMilitaryTime) meridiemSelector.value?.focus()
 	} else {
-		if (pastedData.length > 2) pastedData = pastedData.slice(0, 2)
+		if (!/^\d{1,2}$/.test(pastedData)) return
 		const target = event.target
 		if (target instanceof HTMLInputElement) {
 			target.value = pastedData
