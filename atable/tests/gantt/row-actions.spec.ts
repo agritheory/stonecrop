@@ -1,0 +1,157 @@
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { nextTick } from 'vue'
+
+import AGanttCell from '../../src/components/AGanttCell.vue'
+import ARow from '../../src/components/ARow.vue'
+import ATable from '../../src/components/ATable.vue'
+import type { ConnectionPath, RowActionType, TableColumn, TableConfig, TableRow } from '../../src/types'
+
+// #652: on a Gantt table, each row keeps its own bar, and each arrow the bars it joins, through every row action.
+describe('row actions on a Gantt table', { tags: ['component'] }, () => {
+	beforeEach(() => setActivePinia(createPinia()))
+
+	const columns: TableColumn[] = [
+		{ name: 'item', label: 'Item', pinned: true },
+		...Array.from({ length: 10 }, (_, i) => ({ name: `day${i}`, label: String(i) })),
+	]
+
+	const widgets = (): TableRow[] => [
+		{ item: 'Widget A', gantt: { startIndex: 0, endIndex: 2, color: '#ff0000' } },
+		{ item: 'Widget B', gantt: { startIndex: 3, endIndex: 5, color: '#00ff00' } },
+		{ item: 'Widget C', gantt: { startIndex: 6, endIndex: 9, color: '#0000ff' } },
+	]
+
+	// Each bar as drawn: where it starts, how wide it is and its colour.
+	const barA = '0% 20% rgb(255, 0, 0)'
+	const barB = '30% 20% rgb(0, 255, 0)'
+	const barC = '60% 30% rgb(0, 0, 255)'
+
+	const mountTable = (rows = widgets(), config: TableConfig = { view: 'gantt' }) => {
+		const wrapper = mount(ATable, {
+			// The table draws a bar with the app's registered component.
+			global: { components: { AGanttCell } },
+			props: {
+				rows,
+				'onUpdate:rows': (next: TableRow[]) => wrapper.setProps({ rows: next }),
+				columns,
+				config,
+			},
+		})
+		return wrapper
+	}
+	type Table = ReturnType<typeof mountTable>
+
+	const act = async (wrapper: Table, item: string, action: RowActionType) => {
+		const rows: TableRow[] = wrapper.vm.store.rows
+		const row = wrapper.findAllComponents(ARow).find(r => rows[r.props('rowIndex')].item === item)!
+		row.vm.$emit('row:action', action, row.props('rowIndex'))
+		await nextTick()
+	}
+
+	// Each row shown, as its name and the bar drawn on it.
+	const drawn = (wrapper: Table) =>
+		wrapper.findAllComponents(ARow).map(row => {
+			const bar = row.find<HTMLElement>('.gantt-bar')
+			const { left, width, backgroundColor } = bar.exists() ? bar.element.style : {}
+			return [
+				wrapper.vm.store.rows[row.props('rowIndex')].item ?? '',
+				bar.exists() ? `${left} ${width} ${backgroundColor}` : 'no bar',
+			]
+		})
+
+	const arrow = (fromRow: number, toRow: number): ConnectionPath => ({
+		id: `connection-gantt-bar-row-${fromRow}-col-1-connection-right-gantt-bar-row-${toRow}-col-1-connection-left`,
+		from: { barId: `gantt-bar-row-${fromRow}-col-1`, side: 'right' },
+		to: { barId: `gantt-bar-row-${toRow}-col-1`, side: 'left' },
+	})
+
+	const a = ['Widget A', barA]
+	const b = ['Widget B', barB]
+	const c = ['Widget C', barC]
+	const blank = ['', 'no bar']
+
+	// Each action on Widget B, with an arrow from Widget A to Widget C and where it ends up.
+	const cases: [RowActionType, string[][], [number, number]][] = [
+		['moveDown', [a, c, b], [0, 1]],
+		['moveUp', [b, a, c], [1, 2]],
+		['insertAbove', [a, blank, b, c], [0, 3]],
+		['insertBelow', [a, b, blank, c], [0, 3]],
+		['add', [a, b, blank, c], [0, 3]],
+		['duplicate', [a, b, b, c], [0, 3]],
+		['delete', [a, c], [0, 1]],
+	]
+
+	it.each(cases)('%s leaves every row its own bar, and the arrow on its bars', async (action, rows, [from, to]) => {
+		const wrapper = mountTable()
+		wrapper.vm.store.connectionPaths = [arrow(0, 2)]
+		await nextTick()
+		expect(drawn(wrapper)).toEqual([a, b, c])
+
+		await act(wrapper, 'Widget B', action)
+
+		expect(drawn(wrapper)).toEqual(rows)
+		expect(wrapper.vm.store.connectionPaths).toEqual([arrow(from, to)])
+		expect(wrapper.findAll('.connection-path')).toHaveLength(1)
+		expect(wrapper.emitted('connection:event')).toEqual([
+			[{ type: 'delete', connection: arrow(0, 2) }],
+			[{ type: 'create', connection: arrow(from, to) }],
+		])
+	})
+
+	it('reports the bars and colours the rows now have to the store', async () => {
+		const wrapper = mountTable()
+
+		await act(wrapper, 'Widget B', 'moveDown')
+
+		const bars = wrapper.vm.store.ganttBars as unknown as {
+			rowIndex: number
+			startIndex: number
+			endIndex: number
+			color: string
+		}[]
+		expect(bars.map(bar => [bar.rowIndex, bar.startIndex, bar.endIndex, bar.color])).toEqual([
+			[0, 0, 2, '#ff0000'],
+			[1, 6, 9, '#0000ff'],
+			[2, 3, 5, '#00ff00'],
+		])
+	})
+
+	it("deletes a deleted row's arrows, and tells the app", async () => {
+		const wrapper = mountTable()
+		wrapper.vm.store.connectionPaths = [arrow(0, 1), arrow(0, 2)]
+
+		await act(wrapper, 'Widget B', 'delete')
+
+		// Widget C takes Widget B's place: its own arrow follows it, and Widget B's doesn't join it.
+		expect(wrapper.vm.store.connectionPaths).toEqual([arrow(0, 1)])
+		const kept = new Set([arrow(0, 1).id, arrow(0, 2).id])
+		for (const [event] of wrapper.emitted('connection:event') as [{ type: string; connection: ConnectionPath }][]) {
+			if (event.type === 'create') kept.add(event.connection.id)
+			else kept.delete(event.connection.id)
+		}
+		expect([...kept]).toEqual([arrow(0, 1).id])
+	})
+
+	it('sends no arrow events when an action shifts none of the rows an arrow joins', async () => {
+		const wrapper = mountTable()
+		wrapper.vm.store.connectionPaths = [arrow(0, 1)]
+
+		await act(wrapper, 'Widget C', 'insertAbove')
+
+		expect(wrapper.vm.store.connectionPaths).toEqual([arrow(0, 1)])
+		expect(wrapper.emitted('connection:event')).toBeUndefined()
+	})
+
+	it('keeps every row its own bar on a tree with Gantt bars', async () => {
+		const wrapper = mountTable(
+			widgets().map((row, index) => (index === 0 ? row : Object.assign(row, { parent: 0, indent: 1 }))),
+			{ view: 'tree-gantt', defaultTreeExpansion: 'leaf' }
+		)
+
+		await act(wrapper, 'Widget B', 'moveDown')
+
+		expect(drawn(wrapper)).toEqual([a, c, b])
+	})
+})

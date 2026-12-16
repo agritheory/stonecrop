@@ -325,7 +325,7 @@ rows:
   - ['`row:move`', '`RowMoveEvent`', 'A row was dragged to a new position.']
   - ['`columns:update`', '`TableColumn[]`', 'Column order/width/visibility changed.']
   - ['`gantt:drag`', '`GanttDragEvent`', 'A Gantt bar was resized or moved (Gantt views only).']
-  - ['`connection:event`', '`ConnectionEvent`', 'A Gantt dependency line was created or deleted, or renamed by a row action on a sorted table, sent as a delete and a create (Gantt views only).']
+  - ['`connection:event`', '`ConnectionEvent`', 'A Gantt dependency line was created or deleted, or renamed by a row action that shifts the rows it joins, sent as a delete and a create (Gantt views only). Deleting a row deletes its lines.']
 ---
 ::
 

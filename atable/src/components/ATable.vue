@@ -537,18 +537,12 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		return
 	}
 	let reordered = false
-	let renamedArrows: { before: ConnectionPath; after: ConnectionPath }[] = []
+	const arrowsBefore = store.connectionPaths
 	if (placingActions.has(actionType) && store.sortState.column !== null) {
 		// The app gets the rows once, after the action below, so the reorder and the action reach
 		// it as one change (and one Undo step).
-		const connectionsBefore = store.connectionPaths
 		rowIndex = store.applySortOrder(rowIndex)
 		reordered = true
-		// The reorder renumbers the bars an arrow joins, and so the arrow's id.
-		renamedArrows = store.connectionPaths.flatMap((after, index) => {
-			const before = connectionsBefore[index]
-			return before && before.id !== after.id ? [{ before, after }] : []
-		})
 	}
 	switch (actionType) {
 		case 'add': {
@@ -608,10 +602,24 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			break
 		}
 	}
-	// Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
-	// delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
-	renamedArrows.forEach(({ before }) => handleConnectionDelete(before))
-	renamedArrows.forEach(({ after }) => handleConnectionCreate(after))
+	sendArrowChanges(arrowsBefore)
+}
+
+const isSameArrow = (a: ConnectionPath, b: ConnectionPath) =>
+	a.id === b.id && a.style === b.style && a.label === b.label
+
+/**
+ * An action that shifts rows renumbers the bars an arrow joins, and so the arrow's id; deleting a row takes its
+ * arrows with it. Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
+ * delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
+ */
+const sendArrowChanges = (before: ConnectionPath[]) => {
+	const after = store.connectionPaths
+	if (after === before) return
+	const gone = before.filter(arrow => !after.some(kept => isSameArrow(arrow, kept)))
+	const added = after.filter(arrow => !before.some(held => isSameArrow(arrow, held)))
+	gone.forEach(handleConnectionDelete)
+	added.forEach(handleConnectionCreate)
 }
 
 defineExpose({
