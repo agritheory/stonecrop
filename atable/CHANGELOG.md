@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.8
+
+### Patch Changes
+
+- 72cd541: A table with row actions turned on but none chosen no longer gives every row a ⋮ button that opens an empty menu: it shows no row-actions column at all.
+- @stonecrop/schema@0.65.8
+  - @stonecrop/themes@0.65.8
+  - @stonecrop/utilities@0.65.8
+
 ## 0.65.7
 
 ### Patch Changes
