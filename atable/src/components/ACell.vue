@@ -111,8 +111,9 @@ const arithmeticCell = computed(
 // it is, as its text is the column's own to read.
 const timeCell = computed(() => !column.value.format && componentCategory(column.value.component) === 'time')
 
-// Typing into a contenteditable cell can replace the rendered span with bare text nodes, and Vue patches only the
-// span it rendered: a committed result puts that span back to show it.
+// The browser edits a contenteditable cell around this span: it can type or paste beside it, or remove it when the
+// cell's text is replaced. Vue patches only the span it rendered, so a write moves text typed beside it into it, and a
+// commit puts it back in the cell to draw the result.
 const textSpan = useTemplateRef<HTMLSpanElement>('textSpan')
 
 // The same arithmetic as the form's ANumericInput, with the cell's text as the box. It is read once the cell is left
@@ -498,7 +499,8 @@ const saveCursorPosition = () => {
 }
 
 const restoreCursorPosition = (position: number) => {
-	if (!cellRef.value) return
+	// Only while the cell still has focus: putting the caret here after focus has moved on focuses this cell again.
+	if (!cellRef.value || document.activeElement !== cellRef.value) return
 
 	try {
 		const selection = window.getSelection()
@@ -550,6 +552,8 @@ const updateCellData = (payload: Event) => {
 	}
 	// A time cell is read once it is left, not as it is typed: "2:3" is no time yet.
 	if (timeCell.value) return
+	// The input event after a paste writes it: when the paste event runs, the pasted text isn't in the cell yet.
+	if (payload.type === 'paste') return
 
 	const target = payload.target as HTMLTableCellElement
 	if (target.textContent === currentData.value) {
@@ -557,6 +561,15 @@ const updateCellData = (payload: Event) => {
 	}
 
 	const cursorPosition = saveCursorPosition()
+
+	// Where the browser typed beside the span (see textSpan), put the text in the span before the write. Where it
+	// replaced the span, its text is the cell's whole text and stays.
+	const span = textSpan.value
+	if (span && span.parentNode === target && target.childNodes.length > 1) {
+		const typed = target.textContent ?? ''
+		target.replaceChildren(span)
+		span.textContent = typed
+	}
 
 	currentData.value = target.textContent!
 
