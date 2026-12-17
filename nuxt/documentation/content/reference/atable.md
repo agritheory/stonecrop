@@ -187,6 +187,8 @@ import { ATable } from '@stonecrop/atable'
 | row:add | `[event: RowAddEvent]` |  |
 | row:delete | `[event: RowDeleteEvent]` |  |
 | row:duplicate | `[event: RowDuplicateEvent]` |  |
+| row:add-child | `[event: RowInsertEvent]` |  |
+| row:add-sibling | `[event: RowInsertEvent]` |  |
 | row:insert-above | `[event: RowInsertEvent]` |  |
 | row:insert-below | `[event: RowInsertEvent]` |  |
 | row:move | `[event: RowMoveEvent]` |  |
@@ -215,6 +217,8 @@ import { ATable } from '@stonecrop/atable'
 | getConnectionsForBar | `(barId: string) => { id: string; from: { barId: string; side: "left" \| "right"; }; to: { barId: string; side: "left" \| "right"; }; style?: { color?: string \| undefined; width?: number \| undefined; } \| undefined; label?: string \| undefined; }[]` |
 | getHandlesForBar | `(barId: string) => { id: string; rowIndex: number; colIndex: number; side: "left" \| "right"; position: { x: number; y: number; }; visible: boolean; barId: string; }[]` |
 | addRow | `(rowData?: Partial<TableRow> \| undefined, position?: number \| "start" \| "end") => number` |
+| addChildRow | `(rowIndex: number, rowData?: Partial<TableRow> \| undefined) => number` |
+| addSiblingRow | `(rowIndex: number, rowData?: Partial<TableRow> \| undefined) => number` |
 | deleteRow | `(rowIndex: number) => TableRow \| null` |
 | duplicateRow | `(rowIndex: number) => number` |
 | insertRowAbove | `(rowIndex: number, rowData?: Partial<TableRow> \| undefined) => number` |
@@ -473,6 +477,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -546,6 +564,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -631,6 +663,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -705,6 +751,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -789,6 +849,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -862,6 +936,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -947,6 +1035,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -1021,6 +1123,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -1233,7 +1349,9 @@ createTableStore: (initData: {
     numberedRowWidth: import("vue").ComputedRef<string>;
     zeroColumn: import("vue").ComputedRef<boolean>;
     linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
+    addChildRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
     addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+    addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
     applySortOrder: (rowIndex: number) => number;
     clearFilter: (colIndex: number) => void;
     closeModal: (event: MouseEvent) => void;
@@ -1380,6 +1498,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -1453,6 +1585,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -1538,6 +1684,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -1612,6 +1772,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -1696,6 +1870,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -1769,6 +1957,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -1854,6 +2056,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -1928,6 +2144,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -2140,7 +2370,9 @@ createTableStore: (initData: {
     numberedRowWidth: import("vue").ComputedRef<string>;
     zeroColumn: import("vue").ComputedRef<boolean>;
     linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
+    addChildRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
     addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+    addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
     applySortOrder: (rowIndex: number) => number;
     clearFilter: (colIndex: number) => void;
     closeModal: (event: MouseEvent) => void;
@@ -2287,6 +2519,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -2360,6 +2606,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -2445,6 +2705,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -2519,6 +2793,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -2603,6 +2891,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -2676,6 +2978,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -2761,6 +3077,20 @@ createTableStore: (initData: {
                     handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
                 delete?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
@@ -2835,6 +3165,20 @@ createTableStore: (initData: {
                     disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
                 } | undefined;
                 add?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addChild?: boolean | {
+                    enabled?: boolean | undefined;
+                    label?: string | undefined;
+                    icon?: string | undefined;
+                    handler?: ((rowIndex: number, store: import("..").TableStore) => void | boolean) | undefined;
+                    disabled?: ((rowIndex: number, store: import("..").TableStore) => boolean) | undefined;
+                } | undefined;
+                addSibling?: boolean | {
                     enabled?: boolean | undefined;
                     label?: string | undefined;
                     icon?: string | undefined;
@@ -3047,7 +3391,9 @@ createTableStore: (initData: {
     numberedRowWidth: import("vue").ComputedRef<string>;
     zeroColumn: import("vue").ComputedRef<boolean>;
     linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
+    addChildRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
     addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+    addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
     applySortOrder: (rowIndex: number) => number;
     clearFilter: (colIndex: number) => void;
     closeModal: (event: MouseEvent) => void;
@@ -3114,7 +3460,7 @@ createTableStore: (initData: {
     unregisterGanttBar: (barId: string) => void;
     updateGanttBar: (event: GanttDragEvent) => void;
     updateRows: (newRows: TableRow[]) => void;
-}, "addRow" | "applySortOrder" | "clearFilter" | "closeModal" | "closeCellShell" | "closeOverlays" | "createConnection" | "deleteConnection" | "deleteRow" | "duplicateRow" | "getCellData" | "getCellDisplayValue" | "getConnectionsForBar" | "getFormattedValue" | "getHandlesForBar" | "getHeaderCellStyle" | "getRowExpandSymbol" | "insertRowAbove" | "insertRowBelow" | "isRowGantt" | "openCellShell" | "openTuplePicker" | "closeTuplePicker" | "isRowVisible" | "moveRow" | "registerConnectionHandle" | "registerGanttBar" | "resizeColumn" | "setCellData" | "setCellText" | "setFilter" | "shownNeighbour" | "sortByColumn" | "toggleRowExpand" | "unregisterConnectionHandle" | "unregisterGanttBar" | "updateGanttBar" | "updateRows">>
+}, "addChildRow" | "addRow" | "addSiblingRow" | "applySortOrder" | "clearFilter" | "closeModal" | "closeCellShell" | "closeOverlays" | "createConnection" | "deleteConnection" | "deleteRow" | "duplicateRow" | "getCellData" | "getCellDisplayValue" | "getConnectionsForBar" | "getFormattedValue" | "getHandlesForBar" | "getHeaderCellStyle" | "getRowExpandSymbol" | "insertRowAbove" | "insertRowBelow" | "isRowGantt" | "openCellShell" | "openTuplePicker" | "closeTuplePicker" | "isRowVisible" | "moveRow" | "registerConnectionHandle" | "registerGanttBar" | "resizeColumn" | "setCellData" | "setCellText" | "setFilter" | "shownNeighbour" | "sortByColumn" | "toggleRowExpand" | "unregisterConnectionHandle" | "unregisterGanttBar" | "updateGanttBar" | "updateRows">>
 ```
 
 **Parameters:**
@@ -3499,6 +3845,8 @@ export interface RowActionsConfig {
   actions?: {
         open?: boolean | RowActionOptions;
         add?: boolean | RowActionOptions;
+        addChild?: boolean | RowActionOptions;
+        addSibling?: boolean | RowActionOptions;
         delete?: boolean | RowActionOptions;
         duplicate?: boolean | RowActionOptions;
         insertAbove?: boolean | RowActionOptions;
@@ -3518,7 +3866,7 @@ export interface RowActionsConfig {
 
 | Property | Type | Description |
 |----------|------|-------------|
-| actions? | `{ open?: boolean \| RowActionOptions; add?: boolean \| RowActionOptions; delete?: boolean \| RowActionOptions; duplicate?: boolean \| RowActionOptions; insertAbove?: boolean \| RowActionOptions; insertBelow?: boolean \| RowActionOptions; move?: boolean \| RowActionOptions; moveUp?: boolean \| RowActionOptions; moveDown?: boolean \| RowActionOptions; }` | Configuration for individual actions. Set to true to enable with defaults, false to disable, or provide RowActionOptions for custom configuration. |
+| actions? | `{ open?: boolean \| RowActionOptions; add?: boolean \| RowActionOptions; addChild?: boolean \| RowActionOptions; addSibling?: boolean \| RowActionOptions; delete?: boolean \| RowActionOptions; duplicate?: boolean \| RowActionOptions; insertAbove?: boolean \| RowActionOptions; insertBelow?: boolean \| RowActionOptions; move?: boolean \| RowActionOptions; moveUp?: boolean \| RowActionOptions; moveDown?: boolean \| RowActionOptions; }` | Configuration for individual actions. Set to true to enable with defaults, false to disable, or provide RowActionOptions for custom configuration. |
 | dropdownThreshold? | `number` | Pixel width threshold at which to switch from icons to dropdown mode. Set to 0 to always use icons, or a large number to always use dropdown. |
 | enabled | `boolean` | Whether row actions are enabled. |
 | forceDropdown? | `boolean` | Force dropdown mode regardless of available width. |
@@ -3610,7 +3958,7 @@ export interface RowDuplicateEvent {
 
 ### RowInsertEvent
 
-Event payload for row:insert-above and row:insert-below events.
+Event payload for row:insert-above, row:insert-below, row:add-child and row:add-sibling events.
 
 **Definition:**
 
@@ -4024,12 +4372,12 @@ export type GanttDragEvent = {
 
 ### RowActionType
 
-Row action type identifiers.
+Row action type identifiers. A tree table offers `addChild` and `addSibling` in place of `add`, `insertAbove`, `insertBelow`, `moveUp` and `moveDown`, and no other table offers them.
 
 **Definition:**
 
 ```typescript
-export type RowActionType = 'open' | 'add' | 'delete' | 'duplicate' | 'insertAbove' | 'insertBelow' | 'move' | 'moveUp' | 'moveDown';
+export type RowActionType = 'open' | 'add' | 'addChild' | 'addSibling' | 'delete' | 'duplicate' | 'insertAbove' | 'insertBelow' | 'move' | 'moveUp' | 'moveDown';
 ```
 
 ### TableConfig

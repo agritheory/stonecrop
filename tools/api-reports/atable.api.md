@@ -237,6 +237,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -310,6 +324,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -395,6 +423,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -469,6 +511,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -553,6 +609,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -626,6 +696,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -711,6 +795,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -785,6 +883,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -997,7 +1109,9 @@ isDependencyGraphEnabled: ComputedRef<boolean>;
 numberedRowWidth: ComputedRef<string>;
 zeroColumn: ComputedRef<boolean>;
 linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
+addChildRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
 addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
 applySortOrder: (rowIndex: number) => number;
 clearFilter: (colIndex: number) => void;
 closeModal: (event: MouseEvent) => void;
@@ -1144,6 +1258,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -1217,6 +1345,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -1302,6 +1444,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -1376,6 +1532,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -1460,6 +1630,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -1533,6 +1717,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -1618,6 +1816,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -1692,6 +1904,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -1904,7 +2130,9 @@ isDependencyGraphEnabled: ComputedRef<boolean>;
 numberedRowWidth: ComputedRef<string>;
 zeroColumn: ComputedRef<boolean>;
 linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
+addChildRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
 addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
 applySortOrder: (rowIndex: number) => number;
 clearFilter: (colIndex: number) => void;
 closeModal: (event: MouseEvent) => void;
@@ -2051,6 +2279,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -2124,6 +2366,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -2209,6 +2465,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -2283,6 +2553,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -2367,6 +2651,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -2440,6 +2738,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -2525,6 +2837,20 @@ icon?: string | undefined;
 handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
 delete?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
@@ -2599,6 +2925,20 @@ handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
 disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
 } | undefined;
 add?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addChild?: boolean | {
+enabled?: boolean | undefined;
+label?: string | undefined;
+icon?: string | undefined;
+handler?: ((rowIndex: number, store: TableStore) => void | boolean) | undefined;
+disabled?: ((rowIndex: number, store: TableStore) => boolean) | undefined;
+} | undefined;
+addSibling?: boolean | {
 enabled?: boolean | undefined;
 label?: string | undefined;
 icon?: string | undefined;
@@ -2811,7 +3151,9 @@ isDependencyGraphEnabled: ComputedRef<boolean>;
 numberedRowWidth: ComputedRef<string>;
 zeroColumn: ComputedRef<boolean>;
 linkResolver: ((doctype: string, id: string) => Promise<string | undefined>) | null;
+addChildRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
 addRow: (rowData?: Partial<TableRow>, position?: "start" | "end" | number) => number;
+addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow>) => number;
 applySortOrder: (rowIndex: number) => number;
 clearFilter: (colIndex: number) => void;
 closeModal: (event: MouseEvent) => void;
@@ -2878,7 +3220,7 @@ unregisterConnectionHandle: (handleId: string) => void;
 unregisterGanttBar: (barId: string) => void;
 updateGanttBar: (event: GanttDragEvent) => void;
 updateRows: (newRows: TableRow[]) => void;
-}, "addRow" | "applySortOrder" | "clearFilter" | "closeModal" | "closeCellShell" | "closeOverlays" | "createConnection" | "deleteConnection" | "deleteRow" | "duplicateRow" | "getCellData" | "getCellDisplayValue" | "getConnectionsForBar" | "getFormattedValue" | "getHandlesForBar" | "getHeaderCellStyle" | "getRowExpandSymbol" | "insertRowAbove" | "insertRowBelow" | "isRowGantt" | "openCellShell" | "openTuplePicker" | "closeTuplePicker" | "isRowVisible" | "moveRow" | "registerConnectionHandle" | "registerGanttBar" | "resizeColumn" | "setCellData" | "setCellText" | "setFilter" | "shownNeighbour" | "sortByColumn" | "toggleRowExpand" | "unregisterConnectionHandle" | "unregisterGanttBar" | "updateGanttBar" | "updateRows">>;
+}, "addChildRow" | "addRow" | "addSiblingRow" | "applySortOrder" | "clearFilter" | "closeModal" | "closeCellShell" | "closeOverlays" | "createConnection" | "deleteConnection" | "deleteRow" | "duplicateRow" | "getCellData" | "getCellDisplayValue" | "getConnectionsForBar" | "getFormattedValue" | "getHandlesForBar" | "getHeaderCellStyle" | "getRowExpandSymbol" | "insertRowAbove" | "insertRowBelow" | "isRowGantt" | "openCellShell" | "openTuplePicker" | "closeTuplePicker" | "isRowVisible" | "moveRow" | "registerConnectionHandle" | "registerGanttBar" | "resizeColumn" | "setCellData" | "setCellText" | "setFilter" | "shownNeighbour" | "sortByColumn" | "toggleRowExpand" | "unregisterConnectionHandle" | "unregisterGanttBar" | "updateGanttBar" | "updateRows">>;
 
 // @public
 export const DeleteIcon: string;
@@ -2992,6 +3334,8 @@ export interface RowActionsConfig {
     actions?: {
         open?: boolean | RowActionOptions;
         add?: boolean | RowActionOptions;
+        addChild?: boolean | RowActionOptions;
+        addSibling?: boolean | RowActionOptions;
         delete?: boolean | RowActionOptions;
         duplicate?: boolean | RowActionOptions;
         insertAbove?: boolean | RowActionOptions;
@@ -3007,7 +3351,7 @@ export interface RowActionsConfig {
 }
 
 // @public
-export type RowActionType = 'open' | 'add' | 'delete' | 'duplicate' | 'insertAbove' | 'insertBelow' | 'move' | 'moveUp' | 'moveDown';
+export type RowActionType = 'open' | 'add' | 'addChild' | 'addSibling' | 'delete' | 'duplicate' | 'insertAbove' | 'insertBelow' | 'move' | 'moveUp' | 'moveDown';
 
 // @public
 export interface RowAddEvent {

@@ -284,65 +284,47 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 				rows.filter(row => row.parent !== undefined).map(row => [row.item, rows[row.parent as number].item])
 			)
 
-		it('Move Down moves the row below the row shown under it, and every row keeps its parent', async () => {
+		// The new row has no name: its parent, by name, or null for a top-level row.
+		const parentOfNew = (rows: TableRow[]) => {
+			const parent = rows.find(row => row.item === undefined)?.parent
+			return parent === undefined ? null : rows[parent].item
+		}
+
+		it("Add Sibling puts the new row in the row's group, after the row as shown", async () => {
 			const wrapper = mountTable(accounts(), { view: 'tree' })
 			wrapper.vm.store.sortByColumn(0)
 			await nextTick()
 			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales'])
 
-			await act(wrapper, 'Fees', 'moveDown')
+			await act(wrapper, 'Fees', 'addSibling')
 
-			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
-			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
+			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', '', 'Sales'])
 			const emitted = wrapper.emitted('update:rows')?.at(-1)?.[0] as TableRow[]
-			expect(parents(emitted)).toEqual({ Rent: 'Costs', Sales: 'Revenue', Fees: 'Revenue' })
+			expect(parents(emitted)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue', undefined: 'Revenue' })
 			expect(wrapper.vm.store.sortState.column).toBeNull()
 		})
 
-		it('Insert Below puts the new row under the row it was chosen on', async () => {
+		it("Add Child puts the new row last among the row's rows as shown", async () => {
 			const wrapper = mountTable(accounts(), { view: 'tree' })
 			wrapper.vm.store.sortByColumn(0)
 			await nextTick()
 
-			await act(wrapper, 'Sales', 'insertBelow')
+			await act(wrapper, 'Revenue', 'addChild')
 
-			expect(shown(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales', ''])
-			expect(parents(wrapper.vm.store.rows)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue' })
-		})
-
-		it('Move Up moves the row above the row shown over it, and every row keeps its parent', async () => {
-			const wrapper = mountTable(accounts(), { view: 'tree' })
-			wrapper.vm.store.sortByColumn(0)
-			await nextTick()
-
-			await act(wrapper, 'Sales', 'moveUp')
-
-			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
-			const emitted = wrapper.emitted('update:rows')?.at(-1)?.[0] as TableRow[]
-			expect(parents(emitted)).toEqual({ Rent: 'Costs', Sales: 'Revenue', Fees: 'Revenue' })
+			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales', ''])
+			expect(parentOfNew(wrapper.vm.store.rows)).toBe('Revenue')
 			expect(wrapper.vm.store.sortState.column).toBeNull()
 		})
 
-		it('Insert Above puts the new row over the row it was chosen on', async () => {
+		it('Add Child on a row with nothing under it puts the new row right after it', async () => {
 			const wrapper = mountTable(accounts(), { view: 'tree' })
 			wrapper.vm.store.sortByColumn(0)
 			await nextTick()
 
-			await act(wrapper, 'Fees', 'insertAbove')
-
-			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', '', 'Fees', 'Sales'])
-			expect(parents(wrapper.vm.store.rows)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue' })
-		})
-
-		it('Add puts the new row under the row it was chosen on', async () => {
-			const wrapper = mountTable(accounts(), { view: 'tree' })
-			wrapper.vm.store.sortByColumn(0)
-			await nextTick()
-
-			await act(wrapper, 'Fees', 'add')
+			await act(wrapper, 'Fees', 'addChild')
 
 			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', '', 'Sales'])
-			expect(parents(wrapper.vm.store.rows)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue' })
+			expect(parentOfNew(wrapper.vm.store.rows)).toBe('Fees')
 		})
 
 		// A tree with Gantt bars: the reorder carries both each row's parent and each arrow's bars.
@@ -360,10 +342,10 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 			await nextTick()
 
 			// Sales is shown last, so the new row goes after every bar and moves none of them.
-			await act(wrapper, 'Sales', 'insertBelow')
+			await act(wrapper, 'Sales', 'addSibling')
 
 			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', 'Sales', ''])
-			expect(parents(wrapper.vm.store.rows)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue' })
+			expect(parentOfNew(wrapper.vm.store.rows)).toBe('Revenue')
 			// Fees is now row 3 and Rent row 1.
 			expect(wrapper.vm.store.connectionPaths).toEqual([
 				{
@@ -383,20 +365,19 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 			await nextTick()
 			expect(shown(wrapper)).toEqual(['Costs', 'Fees', 'Sales'])
 
-			await act(wrapper, 'Fees', 'moveDown')
+			await act(wrapper, 'Fees', 'addSibling')
 
-			expect(shown(wrapper)).toEqual(['Costs', 'Sales', 'Fees'])
 			wrapper.vm.store.clearFilter(0)
 			await nextTick()
-			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Sales', 'Fees'])
+			expect(own(wrapper)).toEqual(['Costs', 'Rent', 'Revenue', 'Fees', '', 'Sales'])
 			const emitted = wrapper.emitted('update:rows')?.at(-1)?.[0] as TableRow[]
-			expect(parents(emitted)).toEqual({ Rent: 'Costs', Sales: 'Revenue', Fees: 'Revenue' })
+			expect(parents(emitted)).toEqual({ Rent: 'Costs', Fees: 'Revenue', Sales: 'Revenue', undefined: 'Revenue' })
 
 			// Collapsing Costs hides Rent and only Rent.
 			wrapper.vm.store.toggleRowExpand(own(wrapper).indexOf('Costs'))
 			await nextTick()
 			const open = wrapper.vm.store.rows.map((_: TableRow, index: number) => wrapper.vm.store.isRowVisible(index))
-			expect(open).toEqual([true, false, true, true, true])
+			expect(open).toEqual([true, false, true, true, true, true])
 		})
 	})
 

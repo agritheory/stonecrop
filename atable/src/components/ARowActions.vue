@@ -56,7 +56,7 @@ import { useResizeObserver, onClickOutside } from '@vueuse/core'
 import { computed, ref, useTemplateRef } from 'vue'
 
 import { actionIcons } from '../icons'
-import { chosenRowActions } from '../utils'
+import { offeredRowActions } from '../utils'
 import type { RowActionsConfig, RowActionType, TableStore } from '../types'
 
 const props = defineProps<{
@@ -80,6 +80,8 @@ const menuPosition = ref({ top: 0, left: 0 })
 // Default labels for actions
 const defaultLabels: Record<RowActionType, string> = {
 	add: 'Add Record',
+	addChild: 'Add Child',
+	addSibling: 'Add Sibling',
 	delete: 'Delete Record',
 	duplicate: 'Duplicate Record',
 	insertAbove: 'Insert Above',
@@ -95,7 +97,7 @@ const enabledActions = computed(() => {
 	const actions: Array<{ type: RowActionType; label: string; icon: string; disabled: boolean }> = []
 	const configActions = props.config.actions || {}
 
-	for (const type of chosenRowActions(props.config)) {
+	for (const type of offeredRowActions({ ...props.store.config, rowActions: props.config })) {
 		const actionConfig = configActions[type]
 
 		let label = defaultLabels[type]

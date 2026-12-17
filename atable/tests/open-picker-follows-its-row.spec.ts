@@ -353,13 +353,13 @@ describe('an open picker when rows are renumbered', { tags: ['component'] }, () 
 			config: {
 				view: 'tree',
 				defaultTreeExpansion: 'leaf',
-				rowActions: { enabled: true, dropdownThreshold: 0, actions: { insertAbove: true } },
+				rowActions: { enabled: true, dropdownThreshold: 0, actions: { addSibling: true } },
 			},
 		})
 		await settle()
 		await openPickerOn(wrapper, 'Widget C')
 
-		await clickRowAction(wrapper, 'Widget B', 'Insert Above')
+		await clickRowAction(wrapper, 'Widget B', 'Add Sibling')
 
 		expect(await pickerAfterPicking(wrapper)).toEqual(onWidgetC)
 	})

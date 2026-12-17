@@ -50,9 +50,11 @@ const columns = ref<TableColumn[]>([
 
 ## Row Actions
 
-Setting `config.rowActions.enabled` adds a row-actions column, and `config.rowActions.actions` chooses what it offers: only the actions you list appear, and with none listed there is no row-actions column. Each action takes `true` for the defaults, or an options object with a `label`, `icon`, `handler`, or a per-row `disabled` predicate. The actions emit `row:add`, `row:delete`, `row:duplicate`, `row:insert-above`, `row:insert-below`, `row:move`, and `row:open`.
+Setting `config.rowActions.enabled` adds a row-actions column, and `config.rowActions.actions` chooses what it offers: only the actions you list appear, and with none listed there is no row-actions column. Each action takes `true` for the defaults, or an options object with a `label`, `icon`, `handler`, or a per-row `disabled` predicate. The actions emit `row:add`, `row:add-child`, `row:add-sibling`, `row:delete`, `row:duplicate`, `row:insert-above`, `row:insert-below`, `row:move`, and `row:open`.
 
-On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Tree and Gantt tables do the same.
+A tree table offers Add Child and Add Sibling (`addChild`, `addSibling`) instead of Add, Insert Above, Insert Below, Move Up and Move Down. Listing one of those on a tree, or a tree action on any other table, leaves it out of the menu, with a console error naming it. Add Child adds a row as the clicked row's last child, after every row under it, and expands the clicked row. Add Sibling adds a row in the clicked row's own group, after the row and every row under it. A new row takes the indent the tree already uses: its siblings', or for a first child its parent's plus the step between the parent and its own parent; a first child of a top-level row gets none. On a tree, Duplicate puts the copy after the original's rows. The store's `addChildRow` and `addSiblingRow` add rows the same way for an app's own calls, without first taking a sorted tree's shown order; on a table that isn't a tree they add nothing and log a console error.
+
+On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:add-child`, `row:add-sibling`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Gantt tables do the same, and so do Add Child and Add Sibling on a tree.
 
 The Add row button that `config.addable` shows below the rows keeps the shown order in the same way: the new row goes last, the sort is cleared, and no other row moves.
 
@@ -320,6 +322,8 @@ rows:
   - ['`row:click`', '`RowClickEvent`', 'A row was clicked (only when `config.clickable` is set).']
   - ['`row:open`', '`RowClickEvent`', "Emitted from the row-actions menu's Open entry. There is no double-click binding."]
   - ['`row:add`', '`RowAddEvent`', 'The add-row action was used.']
+  - ['`row:add-child`', '`RowInsertEvent`', 'The add-child action was used (tree views only).']
+  - ['`row:add-sibling`', '`RowInsertEvent`', 'The add-sibling action was used (tree views only).']
   - ['`row:delete`', '`RowDeleteEvent`', 'The delete-row action was used.']
   - ['`row:duplicate`', '`RowDuplicateEvent`', 'The duplicate-row action was used.']
   - ['`row:insert-above`', '`RowInsertEvent`', 'The insert-above action was used.']
