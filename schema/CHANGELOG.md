@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/schema
 
+## 0.65.12
+
 ## 0.65.11
 
 ## 0.65.10
