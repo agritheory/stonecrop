@@ -1,5 +1,15 @@
 # Change Log - @stonecrop/atable
 
+## 0.65.11
+
+### Patch Changes
+
+- 7735d2f: Leaving a text cell straight after typing in it keeps what was typed, where the cell's save could pull focus back to it and the next keys replaced its text.
+- 7735d2f: Text typed or pasted into a text cell that starts empty shows once, where it used to show twice and a pause while typing kept it repeated.
+- @stonecrop/schema@0.65.11
+  - @stonecrop/themes@0.65.11
+  - @stonecrop/utilities@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes
