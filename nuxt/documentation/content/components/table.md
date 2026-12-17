@@ -54,6 +54,8 @@ Setting `config.rowActions.enabled` adds a row-actions column, and `config.rowAc
 
 On a sorted list, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown: the shown order becomes the rows' own order and the sort is cleared, so the rows stay where they are on screen. The indexes in `row:move`, `row:add`, `row:insert-above` and `row:insert-below` count from that order. Move Up on the top row, or Move Down on the bottom one, changes nothing and keeps the sort. Tree and Gantt tables do the same.
 
+The Add row button that `config.addable` shows below the rows keeps the shown order in the same way: the new row goes last, the sort is cleared, and no other row moves.
+
 ::demo-panel
 :::client-only
 :table-row-actions-demo

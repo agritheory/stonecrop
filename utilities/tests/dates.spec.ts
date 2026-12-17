@@ -52,6 +52,11 @@ describe('times of day', { tags: ['unit'] }, () => {
 		['9pm', '21:00:00'],
 		['9:30 a.m.', '09:30:00'],
 		[' 09:30 ', '09:30:00'],
+		// Dots for colons, as Finnish, Danish and Indonesian write a time.
+		['14.30', '14:30:00'],
+		['9.30', '09:30:00'],
+		['14.30.15', '14:30:15'],
+		['2.30 PM', '14:30:00'],
 	])('reads %j as %s', (value, time) => {
 		expect(parseTimeOfDay(value)?.toString()).toBe(time)
 	})
@@ -68,6 +73,10 @@ describe('times of day', { tags: ['unit'] }, () => {
 		'2026-01-10T09:30:00Z',
 		'2026-01-10T09:30',
 		'0930',
+		'14.60',
+		'14.3',
+		'9:30.15',
+		'9.30:15',
 	])('reads %j as no time', value => {
 		expect(parseTimeOfDay(value)).toBeUndefined()
 	})

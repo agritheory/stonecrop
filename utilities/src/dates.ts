@@ -19,13 +19,17 @@ export function fromISODate(day: string): Temporal.PlainDate | undefined {
 }
 
 // `HH:MM`, `HH:MM:SS` or `HH:MM:SS.fff`, as Postgres writes a `time` column, with the offset a `timetz` column adds.
-const CLOCK_24 = /^(\d{1,2}):(\d{2})(?::(\d{2})(\.\d{1,9})?)?(?:Z|[+-]\d{2}(?::?\d{2}){0,2})?$/i
+// A dot may stand for every colon, as Finnish, Danish and Indonesian write a time (`14.30`), but not for just one.
+const CLOCK_24 =
+	/^(?<hour>\d{1,2})(?<separator>[:.])(?<minute>\d{2})(?:\k<separator>(?<second>\d{2})(?<fraction>\.\d{1,9})?)?(?:Z|[+-]\d{2}(?::?\d{2}){0,2})?$/i
 // `2 PM`, `2:15 pm`, `2:15:30 p.m.`: a time as a 12-hour clock writes one.
-const CLOCK_12 = /^(\d{1,2})(?::(\d{2})(?::(\d{2})(\.\d{1,9})?)?)?\s*([ap])\.?\s*m?\.?$/i
+const CLOCK_12 =
+	/^(?<hour>\d{1,2})(?:(?<separator>[:.])(?<minute>\d{2})(?:\k<separator>(?<second>\d{2})(?<fraction>\.\d{1,9})?)?)?\s*(?<half>[ap])\.?\s*m?\.?$/i
 
 /**
  * Reads a time of day, as stored or as typed: `09:30`, `9:30:15`, Postgres' `09:30:00.000000`, a `timetz`
- * column's `09:30:00+05:30` (the time as written, its offset set aside), and a 12-hour `9:30 PM` or `9pm`.
+ * column's `09:30:00+05:30` (the time as written, its offset set aside), a 12-hour `9:30 PM` or `9pm`, and a
+ * time written with dots, `14.30`, as some locales write one.
  * Anything else, a date-time included, reads as no time.
  * @param time - The time of day
  * @public
@@ -34,20 +38,20 @@ export function parseTimeOfDay(time: string): Temporal.PlainTime | undefined {
 	const text = time.trim()
 	const clock24 = CLOCK_24.exec(text)
 	const clock12 = clock24 ? undefined : CLOCK_12.exec(text)
-	const match = clock24 ?? clock12
-	if (!match) return undefined
+	const parts = (clock24 ?? clock12)?.groups
+	if (!parts) return undefined
 
-	let hour = Number(match[1])
+	let hour = Number(parts.hour)
 	if (clock12) {
 		if (hour < 1 || hour > 12) return undefined
-		hour = (hour % 12) + (match[5].toLowerCase() === 'p' ? 12 : 0)
+		hour = (hour % 12) + (parts.half.toLowerCase() === 'p' ? 12 : 0)
 	}
-	const minute = match[2] ?? '00'
-	const second = match[3] ?? '00'
+	const minute = parts.minute ?? '00'
+	const second = parts.second ?? '00'
 	if (hour > 23 || Number(minute) > 59 || Number(second) > 59) return undefined
 
 	try {
-		return Temporal.PlainTime.from(`${String(hour).padStart(2, '0')}:${minute}:${second}${match[4] ?? ''}`)
+		return Temporal.PlainTime.from(`${String(hour).padStart(2, '0')}:${minute}:${second}${parts.fraction ?? ''}`)
 	} catch {
 		return undefined
 	}

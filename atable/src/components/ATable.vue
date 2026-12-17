@@ -237,7 +237,7 @@ const emptyIsFiltered = computed(() => store.rows.length > 0)
 // Once the table has rows, the empty row's Add row goes with it; a table that can take new rows
 // keeps offering one below its rows. It waits for the last page, where a row added at the end
 // lands, and steps aside while filters are set, since a blank row would likely be hidden by them.
-// A sort doesn't hide it: clicking it clears the sort (see addFirstRow).
+// A sort doesn't hide it: clicking it keeps the shown order and clears the sort (see addFirstRow).
 const showAddRow = computed(
 	() =>
 		Boolean(store.config.addable) &&
@@ -505,13 +505,13 @@ const addRowAt = (position: 'start' | 'end' | number) => {
 const addFirstRow = () => {
 	// The empty row goes once the first row is in, taking a focused Add row with it: hand focus on to the Add row below.
 	const focusInEmptyRow = !!document.activeElement?.closest('.atable-empty-row')
-	// A blank row would sort away from Add row (to the top, ascending). Clear the sort so the new row
-	// lands at the bottom, next to Add row.
-	if (store.sortState.column !== null) {
-		store.sortState.column = null
-		store.sortState.direction = null
-	}
+	// A blank row would sort away from Add row (to the top, ascending). Keep the rows in the order shown and
+	// clear the sort, so the new row lands at the bottom, next to Add row, and no other row moves (#639).
+	// The app gets the rows once, with the new row in, so both reach it as one change (and one Undo step).
+	const arrowsBefore = store.connectionPaths
+	store.applySortOrder(-1)
 	addRowAt('end')
+	sendArrowChanges(arrowsBefore)
 	// On a full last page the new row starts a page of its own; follow it there, so it shows and
 	// Add row stays below it. Add row only shows on the last page, so one step is enough. Step now,
 	// before the next render: waiting would drop Add row for a render and lose its keyboard focus.
