@@ -2,4 +2,4 @@
 '@stonecrop/atable': patch
 ---
 
-Text typed or pasted into an empty text cell shows once, where the cell used to show it twice and a pause while typing saved it repeated.
+Text typed or pasted into a text cell that starts empty shows once, where it used to show twice and a pause while typing kept it repeated.
