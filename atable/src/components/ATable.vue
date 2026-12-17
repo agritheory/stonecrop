@@ -99,7 +99,7 @@
 				<template #default>
 					<component
 						:is="store.modal.component"
-						:key="`${store.modal.rowIndex}:${store.modal.colIndex}`"
+						:key="pickerOpening"
 						:col-index="store.modal.colIndex"
 						:row-index="store.modal.rowIndex"
 						:store="store"
@@ -118,7 +118,7 @@
 
 <script setup lang="ts">
 import { vOnClickOutside } from '@vueuse/components'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import ACell from './ACell.vue'
 import AGanttConnection from './AGanttConnection.vue'
@@ -202,6 +202,17 @@ const store: TableStore = createTableStore({
 	linkResolver: linkResolver ?? injectedLinkResolver,
 })
 
+// A picker is built each time one is opened and kept while it stays open on its row, through a renumber and a second
+// click on its cell, so what it holds stays with its row.
+const pickerOpening = ref(0)
+watch(
+	() => store.modal,
+	(opened, before) => {
+		const sameCell = before?.visible && before.rowIndex === opened.rowIndex && before.colIndex === opened.colIndex
+		if (!sameCell) pickerOpening.value++
+	}
+)
+
 const pagination = useTablePagination({
 	rows: () => store.filteredRows,
 	pageSize: () => store.config.pageSize,
@@ -226,6 +237,26 @@ const {
 	firstPageFailed,
 	retry: paginationRetry,
 } = pagination
+
+// A row's cell can be redrawn, or moved, with or without its row number changing, so the open picker is placed again
+// whenever the rows shown change: below its own row's cell, with that cell's current bounds. Only this table's own rows
+// are searched, as a row's panel can hold another table. A picker whose row isn't drawn stays where it was, and so does
+// one whose row is hidden under a collapsed row, as its cell then measures zero.
+watch(
+	visibleRows,
+	() => {
+		const { visible, rowIndex, colIndex } = store.modal
+		if (!visible || rowIndex === undefined) return
+		const cell = tableRef.value?.querySelector<HTMLTableCellElement>(
+			`:scope > tbody > tr > td[data-rowindex="${rowIndex}"][data-colindex="${colIndex}"]`
+		)
+		if (!cell) return
+		const { left, bottom, width, height } = cell.getBoundingClientRect()
+		store.modal.cell = cell
+		if (height) Object.assign(store.modal, { left, bottom, width, height })
+	},
+	{ flush: 'post' }
+)
 
 // Loading belongs to ATableLoading and a failed first page to the footer; the empty row speaks only
 // once a read has answered with nothing to show.
