@@ -9,6 +9,7 @@
 				class="gantt-bar"
 				:class="{ 'is-dragging': isAnyDragging }"
 				:style="barStyle"
+				@transitionend.self="measureBar"
 				@mouseenter="showConnectionHandles"
 				@mouseleave="hideConnectionHandles">
 				<!-- Connection handles for linking bars - only show if dependency graph is enabled -->
@@ -64,7 +65,7 @@
 
 <script setup lang="ts">
 import { useDraggable, useElementBounding } from '@vueuse/core'
-import { ref, computed, onMounted, onUnmounted, useTemplateRef, type StyleValue } from 'vue'
+import { ref, computed, onMounted, onUnmounted, useTemplateRef, watch, type StyleValue } from 'vue'
 
 import { ganttBarId, ganttHandleId } from '../stores/table'
 import type { ConnectionPath, TableStore } from '../types'
@@ -96,7 +97,8 @@ const emit = defineEmits<{
 }>()
 
 // Core refs and state
-const barColor = ref(color.length >= 6 ? color : '#cccccc')
+const shownColor = () => (color.length >= 6 ? color : '#cccccc')
+const barColor = ref(shownColor())
 const barId = ganttBarId(rowIndex, colIndex)
 
 // Template refs
@@ -109,11 +111,26 @@ const rightConnectionHandleRef = useTemplateRef<HTMLDivElement>('rightConnection
 
 // Position tracking
 const { width: totalBarWidth } = useElementBounding(containerRef)
-const { left: barLeft, right: barRight } = useElementBounding(barRef)
+const { left: barLeft, right: barRight, update: updateBarBounds } = useElementBounding(barRef)
 
 // Bar positioning
 const currentStart = ref(start)
 const currentEnd = ref(end || currentStart.value + colspan)
+
+// What to measure again when the bar moves: where the bar and its handles are, as the arrows are drawn between them.
+const boundsUpdaters = [updateBarBounds]
+const measureBar = () => boundsUpdaters.forEach(update => update())
+
+// The table reuses a cell for whichever row now sits in its place, so after a row is moved, added or removed the
+// cell is handed another row's bar (#652).
+watch([() => start, () => end, () => colspan, () => color], () => {
+	currentStart.value = start
+	currentEnd.value = end || start + colspan
+	barColor.value = shownColor()
+})
+// Measured once the bar is drawn there, and again when it has finished sliding (`transitionend`): a handle moves with
+// its bar without changing itself, so nothing else would say it moved.
+watch([currentStart, currentEnd], measureBar, { flush: 'post' })
 
 // Drag states
 const isLeftConnectionVisible = ref(false)
@@ -307,9 +324,10 @@ function finishBarMove(x: number) {
 }
 
 function registerGanttComponents() {
-	const { x: barX, y: barY } = useElementBounding(barRef)
-	const { x: leftX, y: leftY } = useElementBounding(leftConnectionHandleRef)
-	const { x: rightX, y: rightY } = useElementBounding(rightConnectionHandleRef)
+	const { x: barX, y: barY, update: updateBar } = useElementBounding(barRef)
+	const { x: leftX, y: leftY, update: updateLeft } = useElementBounding(leftConnectionHandleRef)
+	const { x: rightX, y: rightY, update: updateRight } = useElementBounding(rightConnectionHandleRef)
+	boundsUpdaters.push(updateBar, updateLeft, updateRight)
 
 	store.registerGanttBar({
 		id: barId,
