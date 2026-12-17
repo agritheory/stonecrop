@@ -72,6 +72,7 @@ const {
 	defaultMeridiem = 'AM',
 	useSeconds = true,
 	label,
+	ariaLabel,
 	mode = 'edit',
 	uuid,
 	'onUpdate:modelValue': updateListener,
@@ -84,6 +85,8 @@ const {
 	useSeconds?: boolean
 	/** The field's label, shown when the widget is a form field */
 	label?: string
+	/** Names the boxes for a screen reader in place of `label`, without showing it, as `aria-label` */
+	ariaLabel?: string
 	mode?: 'edit' | 'read' | 'display' | string
 	/** Ties the label to the hours input */
 	uuid?: string
@@ -121,7 +124,10 @@ const emit = defineEmits<{
 
 // Each box's accessible name: its part with the field's label, as "Delivery Time minutes". The label element
 // names only the hours box it points at, so without this the other boxes and the AM/PM choice have no name.
-const partLabel = (part: string) => (label ? `${label} ${part}` : part.charAt(0).toUpperCase() + part.slice(1))
+const partLabel = (part: string) => {
+	const name = ariaLabel || label
+	return name ? `${name} ${part}` : part.charAt(0).toUpperCase() + part.slice(1)
+}
 
 const meridiemSelector = useTemplateRef<HTMLSelectElement>('meridiem-selector')
 
