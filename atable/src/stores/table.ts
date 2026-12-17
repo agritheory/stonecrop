@@ -888,8 +888,9 @@ export const createTableStore = (initData: {
 
 		/**
 		 * Renumber what points at rows by their places after rows were added, removed or moved: tree
-		 * rows' `parent`, and the modified and expand states kept by row index. Without it, a row
-		 * added above a tree's later rows leaves them naming the row before their parent as theirs.
+		 * rows' `parent`, the modified and expand states kept by row index, and the open picker's row
+		 * (the picker closes if its row is removed). Without it, a row added above a tree's later rows
+		 * leaves them naming the row before their parent as theirs.
 		 *
 		 * Only a tree table's `parent` names a row: in any other view it is the app's own data, and is
 		 * left as it is. A row whose parent was removed moves up to that parent's own parent, and every
@@ -961,6 +962,11 @@ export const createTableStore = (initData: {
 			}
 			rowModifications.value = remap(rowModifications.value)
 			rowExpandStates.value = remap(rowExpandStates.value)
+			if (modal.value.rowIndex !== undefined) {
+				const pickerRow = newIndexOf(modal.value.rowIndex)
+				if (pickerRow === undefined) modal.value.visible = false
+				else modal.value.rowIndex = pickerRow
+			}
 		}
 
 		/**
