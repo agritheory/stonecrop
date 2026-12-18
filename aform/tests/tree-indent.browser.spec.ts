@@ -4,6 +4,7 @@ import { createPinia } from 'pinia'
 import { defineComponent, h, nextTick } from 'vue'
 
 import { ATable, install as installATable } from '@stonecrop/atable'
+import type { TableColumn } from '@stonecrop/atable'
 
 let wrapper: VueWrapper | undefined
 afterEach(() => wrapper?.unmount())
@@ -16,7 +17,7 @@ describe('a tree table', { tags: ['component'] }, () => {
 			{ id: '2', account: 'Current Assets', parent: 0, indent: 2 },
 			{ id: '3', account: 'Cash', parent: 1, indent: 4 },
 		]
-		const columns = [{ name: 'account', label: 'Account', align: 'left', edit: false, width: '30ch' }]
+		const columns: TableColumn[] = [{ name: 'account', label: 'Account', align: 'left', edit: false, width: '30ch' }]
 		const Host = defineComponent({
 			setup: () => () =>
 				h(ATable, { id: 'accounts', rows, columns, config: { view: 'tree', defaultTreeExpansion: 'leaf' } }),
@@ -35,7 +36,7 @@ describe('a tree table', { tags: ['component'] }, () => {
 	})
 
 	it('leaves the cells of a table drawn inside an indented cell where they are', async () => {
-		const columns = [
+		const columns: TableColumn[] = [
 			{ name: 'a', label: 'A', align: 'left', edit: false, width: '20ch' },
 			{ name: 'b', label: 'B', align: 'left', edit: false, width: '20ch' },
 		]
