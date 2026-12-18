@@ -34,19 +34,15 @@ describe('loadMonaco', { tags: ['unit'] }, () => {
 	it('gives each label the worker that serves it', async () => {
 		await loadMonaco()
 		const getWorker = self.MonacoEnvironment!.getWorker!
-		const built = (label: string) => (getWorker('workerMain.js', label) as unknown as { worker: string }).worker
-		expect([built('json'), built('scss'), built('razor'), built('javascript'), built('editorWorkerService')]).toEqual([
-			'json',
-			'css',
-			'html',
-			'typescript',
-			'editor',
-		])
+		const built = async (label: string) =>
+			((await getWorker('workerMain.js', label)) as unknown as { worker: string }).worker
+		const labels = ['json', 'scss', 'razor', 'javascript', 'editorWorkerService']
+		expect(await Promise.all(labels.map(built))).toEqual(['json', 'css', 'html', 'typescript', 'editor'])
 	})
 
 	it('names each worker after its label, as Monaco does', async () => {
 		await loadMonaco()
-		const worker = self.MonacoEnvironment!.getWorker!('workerMain.js', 'scss') as unknown as { label?: string }
+		const worker = (await self.MonacoEnvironment!.getWorker!('workerMain.js', 'scss')) as unknown as { label?: string }
 		expect(worker.label).toBe('scss')
 	})
 
