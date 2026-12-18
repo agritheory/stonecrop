@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/atable",
-	"version": "0.66.4",
+	"version": "0.66.5",
 	"description": "Advanced data table component for Stonecrop",
 	"keywords": [
 		"components",
