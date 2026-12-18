@@ -84,12 +84,15 @@ export interface CellContext {
 }
 
 /**
- * Row action type identifiers.
+ * Row action type identifiers. A tree table offers `addChild` and `addSibling` in place of `add`, `insertAbove`,
+ * `insertBelow`, `moveUp` and `moveDown`, and no other table offers them.
  * @public
  */
 export type RowActionType =
 	| 'open'
 	| 'add'
+	| 'addChild'
+	| 'addSibling'
 	| 'delete'
 	| 'duplicate'
 	| 'insertAbove'
@@ -181,6 +184,8 @@ export interface RowActionsConfig {
 	actions?: {
 		open?: boolean | RowActionOptions
 		add?: boolean | RowActionOptions
+		addChild?: boolean | RowActionOptions
+		addSibling?: boolean | RowActionOptions
 		delete?: boolean | RowActionOptions
 		duplicate?: boolean | RowActionOptions
 		insertAbove?: boolean | RowActionOptions
@@ -788,7 +793,7 @@ export interface RowDuplicateEvent {
 }
 
 /**
- * Event payload for row:insert-above and row:insert-below events.
+ * Event payload for row:insert-above, row:insert-below, row:add-child and row:add-sibling events.
  * @public
  */
 export interface RowInsertEvent {

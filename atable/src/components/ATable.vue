@@ -181,6 +181,8 @@ const emit = defineEmits<{
 	'row:click': [event: RowClickEvent]
 	'row:delete': [event: RowDeleteEvent]
 	'row:duplicate': [event: RowDuplicateEvent]
+	'row:add-child': [event: RowInsertEvent]
+	'row:add-sibling': [event: RowInsertEvent]
 	'row:insert-above': [event: RowInsertEvent]
 	'row:insert-below': [event: RowInsertEvent]
 	'row:move': [event: RowMoveEvent]
@@ -577,7 +579,15 @@ const addFirstRow = () => {
 
 // Actions that place a row: on a sorted table they act in the order shown, so the shown order
 // becomes the rows' own order first (#601), on tree and Gantt tables too (#620).
-const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
+const placingActions = new Set<RowActionType>([
+	'add',
+	'addChild',
+	'addSibling',
+	'insertAbove',
+	'insertBelow',
+	'moveUp',
+	'moveDown',
+])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
 	// Move Up/Down with no row shown next to it in that direction moves nothing: leave the rows and
@@ -615,6 +625,18 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 				rows.value = [...store.rows]
 				emit('row:duplicate', { sourceIndex: rowIndex, newIndex, row: newRow })
 			}
+			break
+		}
+		case 'addChild': {
+			const newIndex = store.addChildRow(rowIndex)
+			rows.value = [...store.rows]
+			emit('row:add-child', { targetIndex: rowIndex, newIndex, row: store.rows[newIndex] })
+			break
+		}
+		case 'addSibling': {
+			const newIndex = store.addSiblingRow(rowIndex)
+			rows.value = [...store.rows]
+			emit('row:add-sibling', { targetIndex: rowIndex, newIndex, row: store.rows[newIndex] })
 			break
 		}
 		case 'insertAbove': {
@@ -664,6 +686,8 @@ defineExpose({
 	getHandlesForBar: store.getHandlesForBar,
 	// Row action methods
 	addRow: store.addRow,
+	addChildRow: store.addChildRow,
+	addSiblingRow: store.addSiblingRow,
 	deleteRow: store.deleteRow,
 	duplicateRow: store.duplicateRow,
 	insertRowAbove: store.insertRowAbove,
