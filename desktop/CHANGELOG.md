@@ -1,5 +1,15 @@
 # Change Log - @stonecrop/desktop
 
+## 0.66.4
+
+### Patch Changes
+
+- Updated dependencies [2831b4c]
+  - @stonecrop/aform@0.66.4
+  - @stonecrop/stonecrop@0.66.4
+  - @stonecrop/schema@0.66.4
+  - @stonecrop/themes@0.66.4
+
 ## 0.66.3
 
 ### Patch Changes

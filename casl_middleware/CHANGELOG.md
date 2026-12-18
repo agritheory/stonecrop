@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/casl-middleware
 
+## 0.66.4
+
 ## 0.66.3
 
 ## 0.66.2

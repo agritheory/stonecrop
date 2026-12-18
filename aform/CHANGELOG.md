@@ -1,5 +1,15 @@
 # Change Log - @stonecrop/aform
 
+## 0.66.4
+
+### Patch Changes
+
+- 2831b4c: A screen reader names each box of a Duration field's start and end times with the field's label and which time it is, as "Lead Time start time hours" in place of "Hours", through a new `label` on `ADateSelection` and `aria-label` on `ADateTimeInput`.
+- @stonecrop/atable@0.66.4
+  - @stonecrop/schema@0.66.4
+  - @stonecrop/themes@0.66.4
+  - @stonecrop/utilities@0.66.4
+
 ## 0.66.3
 
 ### Patch Changes
