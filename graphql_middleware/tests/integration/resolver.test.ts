@@ -2026,6 +2026,24 @@ describe('structured columns', { tags: ['integration', 'graphql'] }, () => {
 			[{ start: { value: '2026-05-01T00:00:00', inclusive: true }, end: null }, null],
 			`windows IS NOT DISTINCT FROM ARRAY['[2026-05-01 00:00,)', NULL]::tsrange[]`,
 		],
+		[
+			'a timestamp range as a read serves it',
+			'validDuring',
+			{
+				empty: false,
+				start: { value: '2026-03-01T08:00:00', inclusive: true },
+				end: { value: '2026-03-02T08:00:00', inclusive: true },
+			},
+			`valid_during = '[2026-03-01 08:00, 2026-03-02 08:00]'::tsrange`,
+		],
+		['an empty integer range', 'span', { empty: true }, `isempty(span)`],
+		['an empty timestamp range', 'validDuring', { empty: true }, `isempty(valid_during)`],
+		[
+			'a list of timestamp ranges holding an empty one',
+			'windows',
+			[{ empty: true }, null],
+			`windows IS NOT DISTINCT FROM ARRAY['empty', NULL]::tsrange[]`,
+		],
 	]
 
 	it.each(writes)('saves %s', async (_, field, value, holds) => {
@@ -2108,10 +2126,12 @@ describe('structured columns', { tags: ['integration', 'graphql'] }, () => {
 		expect((await readShape(2)).windows).toEqual([
 			null,
 			{
+				empty: false,
 				start: { value: '-infinity', inclusive: true },
 				end: { value: '2026-01-01T00:00:00.000000', inclusive: false },
 			},
 			{
+				empty: false,
 				start: { value: '2026-02-01T00:00:00.000000', inclusive: true },
 				end: { value: '2026-03-01T00:00:00.000000', inclusive: false },
 			},
@@ -2120,6 +2140,26 @@ describe('structured columns', { tags: ['integration', 'graphql'] }, () => {
 		expect(shape.validDuring).toBeNull()
 		expect(shape.season).toBeNull()
 		expect(shape.windows).toBeNull()
+	})
+
+	// An empty range has no bounds, as one with no bounds has, so only the read's own flag tells them apart.
+	it('reads an empty range as empty, a date or time range included, and tells it from one with no bounds', async () => {
+		expect((await readShape(2)).span).toEqual({ empty: true })
+		const {
+			results: [save, read],
+		} = await runSequenceInDatabaseZone('UTC', [
+			saveShape('1', {
+				validDuring: { empty: true },
+				season: { empty: false, start: null, end: null },
+				windows: [{ empty: true }, null],
+			}),
+			`query { stonecropRecord(doctype: "ScShape", id: "1") { data } }`,
+		])
+		expect((save as any).data.stonecropAction).toMatchObject({ success: true, error: null })
+		const record = (read as any).data.stonecropRecord.data
+		expect(record.validDuring).toEqual({ empty: true })
+		expect(record.season).toEqual({ empty: false, start: null, end: null })
+		expect(record.windows).toEqual([{ empty: true }, null])
 	})
 
 	it('reads a negative fraction of a second exactly', async () => {

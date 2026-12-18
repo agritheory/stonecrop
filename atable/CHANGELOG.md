@@ -1,5 +1,70 @@
 # Change Log - @stonecrop/atable
 
+## 0.66.4
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.4
+  - @stonecrop/themes@0.66.4
+  - @stonecrop/utilities@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- 7e125da: Filtering a tree table keeps the parents of each matching row, so a row no longer shows among another parent's rows.
+- @stonecrop/schema@0.66.3
+  - @stonecrop/themes@0.66.3
+  - @stonecrop/utilities@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.2
+  - @stonecrop/themes@0.66.2
+  - @stonecrop/utilities@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- 800e0f9: A tree table indents each row by its `indent` again, instead of showing every level flush.
+- @stonecrop/schema@0.66.1
+  - @stonecrop/themes@0.66.1
+  - @stonecrop/utilities@0.66.1
+
+## 0.66.0
+
+### Minor Changes
+
+- 857e344: A tree table's row actions offer Add Child and Add Sibling in place of Add, Insert Above, Insert Below, Move Up and Move Down, which a tree table now leaves out with a console error naming them, and on a tree Duplicate puts the copy after the original's rows.
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.0
+  - @stonecrop/themes@0.66.0
+  - @stonecrop/utilities@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- 3077815: An app's cell picker left open while a row action, Add row or the table's store adds, moves or deletes rows now keeps to its own row instead of switching to another, and closes when its row is deleted.
+- @stonecrop/schema@0.65.12
+  - @stonecrop/themes@0.65.12
+  - @stonecrop/utilities@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- 7735d2f: Leaving a text cell straight after typing in it keeps what was typed, where the cell's save could pull focus back to it and the next keys replaced its text.
+- 7735d2f: Text typed or pasted into a text cell that starts empty shows once, where it used to show twice and a pause while typing kept it repeated.
+- @stonecrop/schema@0.65.11
+  - @stonecrop/themes@0.65.11
+  - @stonecrop/utilities@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes

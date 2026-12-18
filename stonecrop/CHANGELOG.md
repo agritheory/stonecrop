@@ -1,5 +1,68 @@
 # Change Log - @stonecrop/stonecrop
 
+## 0.66.4
+
+### Patch Changes
+
+- Updated dependencies [2831b4c]
+  - @stonecrop/aform@0.66.4
+  - @stonecrop/atable@0.66.4
+  - @stonecrop/schema@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- Updated dependencies [7e125da]
+  - @stonecrop/atable@0.66.3
+  - @stonecrop/aform@0.66.3
+  - @stonecrop/schema@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @stonecrop/aform@0.66.2
+  - @stonecrop/atable@0.66.2
+  - @stonecrop/schema@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- Updated dependencies [800e0f9]
+  - @stonecrop/atable@0.66.1
+  - @stonecrop/aform@0.66.1
+  - @stonecrop/schema@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- Updated dependencies [857e344]
+  - @stonecrop/atable@0.66.0
+  - @stonecrop/aform@0.66.0
+  - @stonecrop/schema@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- Updated dependencies [3077815]
+  - @stonecrop/atable@0.65.12
+  - @stonecrop/aform@0.65.12
+  - @stonecrop/schema@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- Updated dependencies [7735d2f]
+- Updated dependencies [7735d2f]
+  - @stonecrop/atable@0.65.11
+  - @stonecrop/aform@0.65.11
+  - @stonecrop/schema@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes

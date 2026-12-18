@@ -45,6 +45,8 @@ export { AddIcon, DeleteIcon, DuplicateIcon, InsertAboveIcon, InsertBelowIcon, M
  */
 export const actionIcons: Record<string, string> = {
 	add: AddIcon,
+	addChild: AddIcon,
+	addSibling: InsertBelowIcon,
 	delete: DeleteIcon,
 	duplicate: DuplicateIcon,
 	insertAbove: InsertAboveIcon,

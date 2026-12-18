@@ -8,6 +8,7 @@
 		<template v-else>
 			<ADateSelection
 				ref="selectionRef"
+				:label="label"
 				:select-range="true"
 				:show-time="true"
 				:show-end-time="true"

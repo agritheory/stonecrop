@@ -1,5 +1,62 @@
 # Change Log - @stonecrop/nuxt-grafserv
 
+## 0.66.4
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.66.4
+  - @stonecrop/graphql-middleware@0.66.4
+  - @stonecrop/rockfoil@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.66.3
+  - @stonecrop/graphql-middleware@0.66.3
+  - @stonecrop/rockfoil@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- Updated dependencies [220d6c2]
+  - @stonecrop/graphql-middleware@0.66.2
+  - @stonecrop/casl-middleware@0.66.2
+  - @stonecrop/rockfoil@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.66.1
+  - @stonecrop/graphql-middleware@0.66.1
+  - @stonecrop/rockfoil@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.66.0
+  - @stonecrop/graphql-middleware@0.66.0
+  - @stonecrop/rockfoil@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.65.12
+  - @stonecrop/graphql-middleware@0.65.12
+  - @stonecrop/rockfoil@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- @stonecrop/casl-middleware@0.65.11
+  - @stonecrop/graphql-middleware@0.65.11
+  - @stonecrop/rockfoil@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes
