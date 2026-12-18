@@ -351,7 +351,7 @@ export declare function parseCurrencyAmountInput(text: string, locale?: string):
 
 ### parseTimeOfDay
 
-Reads a time of day, as stored or as typed: `09:30`, `9:30:15`, Postgres' `09:30:00.000000`, a `timetz` column's `09:30:00+05:30` (the time as written, its offset set aside), and a 12-hour `9:30 PM` or `9pm`. Anything else, a date-time included, reads as no time.
+Reads a time of day, as stored or as typed: `09:30`, `9:30:15`, Postgres' `09:30:00.000000`, a `timetz` column's `09:30:00+05:30` (the time as written, its offset set aside), a 12-hour `9:30 PM` or `9pm`, and a time written with dots, `14.30`, as some locales write one. Anything else, a date-time included, reads as no time.
 
 **Signature:**
 

@@ -1,5 +1,115 @@
 # Change Log - @stonecrop/stonecrop
 
+## 0.66.0
+
+### Patch Changes
+
+- Updated dependencies [857e344]
+  - @stonecrop/atable@0.66.0
+  - @stonecrop/aform@0.66.0
+  - @stonecrop/schema@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- Updated dependencies [3077815]
+  - @stonecrop/atable@0.65.12
+  - @stonecrop/aform@0.65.12
+  - @stonecrop/schema@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- Updated dependencies [7735d2f]
+- Updated dependencies [7735d2f]
+  - @stonecrop/atable@0.65.11
+  - @stonecrop/aform@0.65.11
+  - @stonecrop/schema@0.65.11
+
+## 0.65.10
+
+### Patch Changes
+
+- Updated dependencies [7ffab47]
+  - @stonecrop/atable@0.65.10
+  - @stonecrop/aform@0.65.10
+  - @stonecrop/schema@0.65.10
+
+## 0.65.9
+
+### Patch Changes
+
+- Updated dependencies [921db1b]
+  - @stonecrop/aform@0.65.9
+  - @stonecrop/atable@0.65.9
+  - @stonecrop/schema@0.65.9
+
+## 0.65.8
+
+### Patch Changes
+
+- Updated dependencies [72cd541]
+  - @stonecrop/atable@0.65.8
+  - @stonecrop/aform@0.65.8
+  - @stonecrop/schema@0.65.8
+
+## 0.65.7
+
+### Patch Changes
+
+- Updated dependencies [649626f]
+  - @stonecrop/atable@0.65.7
+  - @stonecrop/aform@0.65.7
+  - @stonecrop/schema@0.65.7
+
+## 0.65.6
+
+### Patch Changes
+
+- Updated dependencies [1e8d9a9]
+  - @stonecrop/atable@0.65.6
+  - @stonecrop/aform@0.65.6
+  - @stonecrop/schema@0.65.6
+
+## 0.65.5
+
+### Patch Changes
+
+- Updated dependencies [92f39fb]
+  - @stonecrop/atable@0.65.5
+  - @stonecrop/aform@0.65.5
+  - @stonecrop/schema@0.65.5
+
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+- Updated dependencies [bfbddaf]
+  - @stonecrop/aform@0.65.4
+  - @stonecrop/atable@0.65.4
+  - @stonecrop/schema@0.65.4
+
+## 0.65.3
+
+### Patch Changes
+
+- Updated dependencies [9bb58ff]
+  - @stonecrop/atable@0.65.3
+  - @stonecrop/aform@0.65.3
+  - @stonecrop/schema@0.65.3
+
+## 0.65.2
+
+### Patch Changes
+
+- Updated dependencies [3ea1315]
+  - @stonecrop/atable@0.65.2
+  - @stonecrop/aform@0.65.2
+  - @stonecrop/schema@0.65.2
+
 ## 0.65.1
 
 ### Patch Changes

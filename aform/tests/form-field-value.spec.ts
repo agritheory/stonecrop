@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 
 import ABadge from '../src/components/form/ABadge.vue'
 import ADateTimeInput from '../src/components/form/ADateTimeInput.vue'
@@ -225,4 +225,146 @@ it.each([
 	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: value } }, global })
 	expect(timeInputs(wrapper)).toEqual(boxes)
 	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})
+
+// #606: a pasted time sets that time, and pasted text that isn't one leaves the field as it was.
+const paste = async (wrapper: ReturnType<typeof mountBound>, box: number, text: string) => {
+	const input = wrapper.findAll<HTMLInputElement>('input[type="text"]')[box]
+	const event = new Event('paste', { bubbles: true, cancelable: true })
+	Object.defineProperty(event, 'clipboardData', { value: { getData: () => text } })
+	input.element.dispatchEvent(event)
+	await input.trigger('blur')
+}
+
+// A pasted time without AM or PM is read by the browser's locale, so each test names one rather than take the runner's.
+const { DateTimeFormat } = Intl
+const useLocale = (locale: string) => {
+	vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locales, options) {
+		return new DateTimeFormat(locales ?? locale, options)
+	})
+}
+beforeEach(() => useLocale('en-US'))
+afterEach(() => vi.restoreAllMocks())
+
+it.each([
+	[0, '2:30 PM', '14:30:00', ['02', '30', '00'], 'PM'],
+	[1, '2:30 PM', '14:30:00', ['02', '30', '00'], 'PM'],
+	[0, '14:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	[2, '9pm', '21:00:00', ['09', '00', '00'], 'PM'],
+	[0, '1430', '14:30:00', ['02', '30', '00'], 'PM'],
+	[0, '14.30', '14:30:00', ['02', '30', '00'], 'PM'],
+	[1, '14.30', '14:30:00', ['02', '30', '00'], 'PM'],
+])('when box %i is pasted %j, writes %s', async (box, text, stored, boxes, meridiem) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: '09:30:00' } }, global })
+	await paste(wrapper, box, text)
+	expect(wrapper.props('data')).toEqual({ start_time: stored })
+	expect(timeInputs(wrapper)).toEqual(boxes)
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})
+
+// On a 12-hour locale, a pasted time that names no AM or PM is read as typed: an hour from 1 to 12 keeps the field's
+// AM/PM, and 0 and 13–23 are a 24-hour time, which sets it, as a pasted AM or PM does.
+it.each([
+	['21:30:00', 0, '2:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 1, '2:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 0, '0230', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 0, '14:30', '14:30:00', ['02', '30', '00'], 'PM'],
+	['21:30:00', 0, '0:30', '00:30:00', ['12', '30', '00'], 'AM'],
+	['21:30:00', 0, '2:30 AM', '02:30:00', ['02', '30', '00'], 'AM'],
+	['09:30:00', 0, '12:30', '00:30:00', ['12', '30', '00'], 'AM'],
+	['21:30:00', 0, '12:30', '12:30:00', ['12', '30', '00'], 'PM'],
+	[null, 0, '2:30', '02:30:00', ['02', '30', '00'], 'AM'],
+	[null, 0, '14.30', '14:30:00', ['02', '30', '00'], 'PM'],
+])('in a field holding %s, when box %i is pasted %j, writes %s', async (held, box, text, stored, boxes, meridiem) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: held } }, global })
+	await paste(wrapper, box, text)
+	expect(wrapper.props('data')).toEqual({ start_time: stored })
+	expect(timeInputs(wrapper)).toEqual(boxes)
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+})
+
+// On a 24-hour locale, a pasted time that names no AM or PM is a 24-hour time, whatever half of the day the field holds.
+it.each([
+	['en-GB', '21:30:00', 0, '9:30', '09:30:00', ['09', '30', '00'], 'AM'],
+	['en-GB', '21:30:00', 1, '9:30', '09:30:00', ['09', '30', '00'], 'AM'],
+	['en-GB', '21:30:00', 0, '0930', '09:30:00', ['09', '30', '00'], 'AM'],
+	['en-GB', '09:30:00', 0, '12:30', '12:30:00', ['12', '30', '00'], 'PM'],
+	['en-GB', '09:30:00', 0, '1230', '12:30:00', ['12', '30', '00'], 'PM'],
+	['en-GB', '21:30:00', 0, '2:30 PM', '14:30:00', ['02', '30', '00'], 'PM'],
+	['en-GB', null, 0, '9:30', '09:30:00', ['09', '30', '00'], 'AM'],
+	['en-GB', null, 0, '12:30', '12:30:00', ['12', '30', '00'], 'PM'],
+	['fi-FI', '21:30:00', 0, '9.30', '09:30:00', ['09', '30', '00'], 'AM'],
+])(
+	'in %s, in a field holding %s, when box %i is pasted %j, writes %s',
+	async (locale, held, box, text, stored, boxes, meridiem) => {
+		useLocale(locale)
+		const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: held } }, global })
+		await paste(wrapper, box, text)
+		expect(wrapper.props('data')).toEqual({ start_time: stored })
+		expect(timeInputs(wrapper)).toEqual(boxes)
+		expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+	}
+)
+
+// A field on a 24-hour clock has no AM/PM to keep: a pasted time is the time it writes, in any locale.
+it.each([
+	['en-US', '21:30:00', '9:30', '09:30:00', ['09', '30', '00']],
+	['en-US', '09:30:00', '14.30', '14:30:00', ['14', '30', '00']],
+	['en-US', '09:30:00', '2:30 PM', '14:30:00', ['14', '30', '00']],
+	['en-GB', '21:30:00', '9:30', '09:30:00', ['09', '30', '00']],
+	['en-GB', null, '14.30', '14:30:00', ['14', '30', '00']],
+])(
+	'in %s, in a 24-hour field holding %s, when the hours are pasted %j, writes %s',
+	async (locale, held, text, stored, boxes) => {
+		useLocale(locale)
+		const schema = timeField({ allowMilitaryTime: true } as Partial<ResolvedField>)
+		const wrapper = mountBound({ props: { schema, data: { start_time: held } }, global })
+		await paste(wrapper, 0, text)
+		expect(wrapper.props('data')).toEqual({ start_time: stored })
+		expect(timeInputs(wrapper)).toEqual(boxes)
+		expect(wrapper.find('select').exists()).toBe(false)
+	}
+)
+
+// A field without seconds holds no pasted seconds but none.
+it('refuses pasted seconds in a field without a seconds box', async () => {
+	const schema = timeField({ useSeconds: false } as Partial<ResolvedField>)
+	const wrapper = mountBound({ props: { schema, data: { start_time: '09:30' } }, global })
+	await paste(wrapper, 0, '2:30:45')
+	await paste(wrapper, 0, '023045')
+	expect(wrapper.emitted('update:data')).toBeUndefined()
+	expect(timeInputs(wrapper)).toEqual(['09', '30'])
+
+	await paste(wrapper, 0, '2:30:00')
+	expect(wrapper.props('data')).toEqual({ start_time: '02:30' })
+})
+
+// One or two digits pasted into the hours box set only the hours, as typing them does.
+it.each([
+	['09:30:15', '2', '02:30:15', ['02', '30', '15'], 'AM'],
+	['21:30:15', '2', '14:30:15', ['02', '30', '15'], 'PM'],
+	['09:30:15', '14', '14:30:15', ['02', '30', '15'], 'PM'],
+])(
+	'in a field holding %s, sets only the hours when %j is pasted into them',
+	async (held, text, stored, boxes, meridiem) => {
+		const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: held } }, global })
+		await paste(wrapper, 0, text)
+		expect(wrapper.props('data')).toEqual({ start_time: stored })
+		expect(timeInputs(wrapper)).toEqual(boxes)
+		expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe(meridiem)
+	}
+)
+
+it.each([
+	[1, 'after lunch'],
+	[0, 'after lunch'],
+	[2, 'ab'],
+	[1, '3x'],
+	[1, '1430'],
+])('writes nothing when box %i is pasted %j, and shows the time the record holds', async (box, text) => {
+	const wrapper = mountBound({ props: { schema: timeField(), data: { start_time: '09:30:00' } }, global })
+	await paste(wrapper, box, text)
+	expect(wrapper.emitted('update:data')).toBeUndefined()
+	expect(timeInputs(wrapper)).toEqual(['09', '30', '00'])
+	expect(wrapper.find<HTMLSelectElement>('select').element.value).toBe('AM')
 })

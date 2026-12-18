@@ -1,5 +1,119 @@
 # Change Log - @stonecrop/atable
 
+## 0.66.0
+
+### Minor Changes
+
+- 857e344: A tree table's row actions offer Add Child and Add Sibling in place of Add, Insert Above, Insert Below, Move Up and Move Down, which a tree table now leaves out with a console error naming them, and on a tree Duplicate puts the copy after the original's rows.
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.0
+  - @stonecrop/themes@0.66.0
+  - @stonecrop/utilities@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- 3077815: An app's cell picker left open while a row action, Add row or the table's store adds, moves or deletes rows now keeps to its own row instead of switching to another, and closes when its row is deleted.
+- @stonecrop/schema@0.65.12
+  - @stonecrop/themes@0.65.12
+  - @stonecrop/utilities@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- 7735d2f: Leaving a text cell straight after typing in it keeps what was typed, where the cell's save could pull focus back to it and the next keys replaced its text.
+- 7735d2f: Text typed or pasted into a text cell that starts empty shows once, where it used to show twice and a pause while typing kept it repeated.
+- @stonecrop/schema@0.65.11
+  - @stonecrop/themes@0.65.11
+  - @stonecrop/utilities@0.65.11
+
+## 0.65.10
+
+### Patch Changes
+
+- 7ffab47: Clicking Add row on a sorted table keeps the rows where they're shown: the shown order becomes the rows' own order, the sort is cleared and the new row goes last, instead of every row going back to the order it had before the sort.
+- @stonecrop/schema@0.65.10
+  - @stonecrop/themes@0.65.10
+  - @stonecrop/utilities@0.65.10
+
+## 0.65.9
+
+### Patch Changes
+
+- 921db1b: Pasting into a time field's boxes sets the time that was pasted. A whole time such as `2:30 PM`, `14:30`, `14.30` or `9pm` sets that time, afternoon included, whichever box it's pasted into. Where the browser's locale uses a 12-hour clock, a time that names no AM or PM is read as if typed: `2:30` pasted into an evening field is 2:30 PM, while `14:30` is 2:30 PM in any field. Where it uses a 24-hour clock, `9:30` is always the morning. One or two digits pasted into the hours box set only the hours, keeping the minutes and seconds, as typing them does. Pasted text that isn't a time, such as `after lunch`, or that the field can't hold, such as `2:30:45` in a field without seconds, is refused, and the field keeps its time instead of being emptied. `parseTimeOfDay` now also reads a time written with dots, as Finnish, Danish and Indonesian write one, so a table's time cells and filters take `14.30` too.
+- Updated dependencies [921db1b]
+  - @stonecrop/utilities@0.65.9
+  - @stonecrop/schema@0.65.9
+  - @stonecrop/themes@0.65.9
+
+## 0.65.8
+
+### Patch Changes
+
+- 72cd541: A table with row actions turned on but none chosen no longer gives every row a ⋮ button that opens an empty menu: it shows no row-actions column at all.
+- @stonecrop/schema@0.65.8
+  - @stonecrop/themes@0.65.8
+  - @stonecrop/utilities@0.65.8
+
+## 0.65.7
+
+### Patch Changes
+
+- 649626f: On a sorted tree or Gantt table, Move Up, Move Down, Add, Insert Above and Insert Below act on the rows as they're shown, and on a filtered one Move Up and Move Down step past the rows it hides, as on a list; a dependency line whose bars this renumbers reaches the app as a delete and a create.
+- @stonecrop/schema@0.65.7
+  - @stonecrop/themes@0.65.7
+  - @stonecrop/utilities@0.65.7
+
+## 0.65.6
+
+### Patch Changes
+
+- 1e8d9a9: Adding, inserting, duplicating, deleting or moving a row keeps every other tree row under its own parent and each row's collapsed state and open panel on that row; deleting a tree row, or moving one past its parent or its first child, no longer freezes the table.
+- @stonecrop/schema@0.65.6
+  - @stonecrop/themes@0.65.6
+  - @stonecrop/utilities@0.65.6
+
+## 0.65.5
+
+### Patch Changes
+
+- 92f39fb: A top-level tree row with no rows under it no longer shows an expand arrow, and clicking a row with nothing under it no longer changes anything.
+- @stonecrop/schema@0.65.5
+  - @stonecrop/themes@0.65.5
+  - @stonecrop/utilities@0.65.5
+
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+- Updated dependencies [bfbddaf]
+  - @stonecrop/schema@0.65.4
+  - @stonecrop/themes@0.65.4
+  - @stonecrop/utilities@0.65.4
+
+## 0.65.3
+
+### Patch Changes
+
+- 9bb58ff: The "All records loaded" note under a table that loads from the server counts every loaded record, not only the rows a filter leaves. With 4 records loaded and a filter showing 1, it still reads "All 4 records loaded."
+- @stonecrop/schema@0.65.3
+  - @stonecrop/themes@0.65.3
+  - @stonecrop/utilities@0.65.3
+
+## 0.65.2
+
+### Patch Changes
+
+- 3ea1315: The paging buttons keep keyboard focus when pressed. While a page loads, Load more, Next and Previous look disabled and ignore presses, but keep focus, so Enter works again as soon as the page arrives. When Next reaches the last page, focus moves to Previous, and when Previous reaches the first, focus moves to Next. When the last Load more leaves no button, focus moves to the note that all records are loaded, which shows the focus ring. When Try again brings the rows, focus moves to Load more if there is one, and stays on Try again if the retry fails. Focus is only moved when it is still on the pressed button, or has dropped to the page because that button went away: if you have moved on while a page loads, by moving focus or clicking elsewhere, it stays where you put it, and if you have scrolled away, the page is not scrolled back.
+- @stonecrop/schema@0.65.2
+  - @stonecrop/themes@0.65.2
+  - @stonecrop/utilities@0.65.2
+
 ## 0.65.1
 
 ### Patch Changes

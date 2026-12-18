@@ -99,7 +99,7 @@
 				<template #default>
 					<component
 						:is="store.modal.component"
-						:key="`${store.modal.rowIndex}:${store.modal.colIndex}`"
+						:key="pickerOpening"
 						:col-index="store.modal.colIndex"
 						:row-index="store.modal.rowIndex"
 						:store="store"
@@ -118,7 +118,7 @@
 
 <script setup lang="ts">
 import { vOnClickOutside } from '@vueuse/components'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import ACell from './ACell.vue'
 import AGanttConnection from './AGanttConnection.vue'
@@ -181,6 +181,8 @@ const emit = defineEmits<{
 	'row:click': [event: RowClickEvent]
 	'row:delete': [event: RowDeleteEvent]
 	'row:duplicate': [event: RowDuplicateEvent]
+	'row:add-child': [event: RowInsertEvent]
+	'row:add-sibling': [event: RowInsertEvent]
 	'row:insert-above': [event: RowInsertEvent]
 	'row:insert-below': [event: RowInsertEvent]
 	'row:move': [event: RowMoveEvent]
@@ -202,11 +204,23 @@ const store: TableStore = createTableStore({
 	linkResolver: linkResolver ?? injectedLinkResolver,
 })
 
+// A picker is built each time one is opened and kept while it stays open on its row, through a renumber and a second
+// click on its cell, so what it holds stays with its row.
+const pickerOpening = ref(0)
+watch(
+	() => store.modal,
+	(opened, before) => {
+		const sameCell = before?.visible && before.rowIndex === opened.rowIndex && before.colIndex === opened.colIndex
+		if (!sameCell) pickerOpening.value++
+	}
+)
+
 const pagination = useTablePagination({
 	rows: () => store.filteredRows,
 	pageSize: () => store.config.pageSize,
 	getRecords,
 	sourceKey: () => sourceKey,
+	heldCount: () => store.rows.length,
 })
 
 const {
@@ -226,6 +240,26 @@ const {
 	retry: paginationRetry,
 } = pagination
 
+// A row's cell can be redrawn, or moved, with or without its row number changing, so the open picker is placed again
+// whenever the rows shown change: below its own row's cell, with that cell's current bounds. Only this table's own rows
+// are searched, as a row's panel can hold another table. A picker whose row isn't drawn stays where it was, and so does
+// one whose row is hidden under a collapsed row, as its cell then measures zero.
+watch(
+	visibleRows,
+	() => {
+		const { visible, rowIndex, colIndex } = store.modal
+		if (!visible || rowIndex === undefined) return
+		const cell = tableRef.value?.querySelector<HTMLTableCellElement>(
+			`:scope > tbody > tr > td[data-rowindex="${rowIndex}"][data-colindex="${colIndex}"]`
+		)
+		if (!cell) return
+		const { left, bottom, width, height } = cell.getBoundingClientRect()
+		store.modal.cell = cell
+		if (height) Object.assign(store.modal, { left, bottom, width, height })
+	},
+	{ flush: 'post' }
+)
+
 // Loading belongs to ATableLoading and a failed first page to the footer; the empty row speaks only
 // once a read has answered with nothing to show.
 const showEmptyRow = computed(
@@ -236,7 +270,7 @@ const emptyIsFiltered = computed(() => store.rows.length > 0)
 // Once the table has rows, the empty row's Add row goes with it; a table that can take new rows
 // keeps offering one below its rows. It waits for the last page, where a row added at the end
 // lands, and steps aside while filters are set, since a blank row would likely be hidden by them.
-// A sort doesn't hide it: clicking it clears the sort (see addFirstRow).
+// A sort doesn't hide it: clicking it keeps the shown order and clears the sort (see addFirstRow).
 const showAddRow = computed(
 	() =>
 		Boolean(store.config.addable) &&
@@ -498,19 +532,40 @@ const addRowAt = (position: 'start' | 'end' | number) => {
 }
 
 /**
+ * On a sorted table, make the shown order the rows' own order and clear the sort, so the rows stay where they
+ * are on screen when one is placed among them. The app gets the rows once, after the caller places the row, so
+ * the reorder and the placing reach it as one change (and one Undo step).
+ * @returns The row's index after the reorder, and `sendRenamedArrows`, to call once the app has the rows.
+ */
+const takeShownOrder = (rowIndex: number) => {
+	const connectionsBefore = store.connectionPaths
+	const newRowIndex = store.applySortOrder(rowIndex)
+	// The reorder renumbers the bars an arrow joins, and so the arrow's id.
+	const renamedArrows = store.connectionPaths.flatMap((after, index) => {
+		const before = connectionsBefore[index]
+		return before && before.id !== after.id ? [{ before, after }] : []
+	})
+	// Tell an app that keeps the arrows it hears about, once it has the rows they name, so a later
+	// delete names an arrow it has. Every old arrow goes first, as one arrow's new id can be another's old one.
+	const sendRenamedArrows = () => {
+		renamedArrows.forEach(({ before }) => handleConnectionDelete(before))
+		renamedArrows.forEach(({ after }) => handleConnectionCreate(after))
+	}
+	return { rowIndex: newRowIndex, sendRenamedArrows }
+}
+
+/**
  * Add row from the empty-state row or the add row below the rows: the same path as the row
  * action's add, so hosts see one `row:add`.
  */
 const addFirstRow = () => {
 	// The empty row goes once the first row is in, taking a focused Add row with it: hand focus on to the Add row below.
 	const focusInEmptyRow = !!document.activeElement?.closest('.atable-empty-row')
-	// A blank row would sort away from Add row (to the top, ascending). Clear the sort so the new row
-	// lands at the bottom, next to Add row.
-	if (store.sortState.column !== null) {
-		store.sortState.column = null
-		store.sortState.direction = null
-	}
+	// A blank row would sort away from Add row (to the top, ascending). Keep the rows in the order shown and
+	// clear the sort, so the new row lands at the bottom, next to Add row, and no other row moves (#639).
+	const { sendRenamedArrows } = takeShownOrder(-1)
 	addRowAt('end')
+	sendRenamedArrows()
 	// On a full last page the new row starts a page of its own; follow it there, so it shows and
 	// Add row stays below it. Add row only shows on the last page, so one step is enough. Step now,
 	// before the next render: waiting would drop Add row for a render and lose its keyboard focus.
@@ -523,9 +578,16 @@ const addFirstRow = () => {
 }
 
 // Actions that place a row: on a sorted table they act in the order shown, so the shown order
-// becomes the rows' own order first (#601). Not on tree or Gantt tables, whose parents and arrows
-// point at rows by their places.
-const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
+// becomes the rows' own order first (#601), on tree and Gantt tables too (#620).
+const placingActions = new Set<RowActionType>([
+	'add',
+	'addChild',
+	'addSibling',
+	'insertAbove',
+	'insertBelow',
+	'moveUp',
+	'moveDown',
+])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
 	// Move Up/Down with no row shown next to it in that direction moves nothing: leave the rows and
@@ -537,10 +599,9 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 		return
 	}
 	let reordered = false
-	if (placingActions.has(actionType) && store.sortState.column !== null && !store.isTreeView && !store.isGanttView) {
-		// The app gets the rows once, after the action below, so the reorder and the action reach
-		// it as one change (and one Undo step).
-		rowIndex = store.applySortOrder(rowIndex)
+	let sendRenamedArrows: (() => void) | undefined
+	if (placingActions.has(actionType) && store.sortState.column !== null) {
+		;({ rowIndex, sendRenamedArrows } = takeShownOrder(rowIndex))
 		reordered = true
 	}
 	switch (actionType) {
@@ -564,6 +625,18 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 				rows.value = [...store.rows]
 				emit('row:duplicate', { sourceIndex: rowIndex, newIndex, row: newRow })
 			}
+			break
+		}
+		case 'addChild': {
+			const newIndex = store.addChildRow(rowIndex)
+			rows.value = [...store.rows]
+			emit('row:add-child', { targetIndex: rowIndex, newIndex, row: store.rows[newIndex] })
+			break
+		}
+		case 'addSibling': {
+			const newIndex = store.addSiblingRow(rowIndex)
+			rows.value = [...store.rows]
+			emit('row:add-sibling', { targetIndex: rowIndex, newIndex, row: store.rows[newIndex] })
 			break
 		}
 		case 'insertAbove': {
@@ -601,6 +674,7 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			break
 		}
 	}
+	sendRenamedArrows?.()
 }
 
 defineExpose({
@@ -612,6 +686,8 @@ defineExpose({
 	getHandlesForBar: store.getHandlesForBar,
 	// Row action methods
 	addRow: store.addRow,
+	addChildRow: store.addChildRow,
+	addSiblingRow: store.addSiblingRow,
 	deleteRow: store.deleteRow,
 	duplicateRow: store.duplicateRow,
 	insertRowAbove: store.insertRowAbove,
