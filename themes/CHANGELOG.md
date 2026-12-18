@@ -1,5 +1,9 @@
 # Change Log - @stonecrop/themes
 
+## 0.66.2
+
+## 0.66.1
+
 ## 0.66.0
 
 ## 0.65.12

@@ -104,12 +104,18 @@ const IN_MEMORY: Record<string, Map<string, Record<string, unknown>>> = {
 				settings: { level: 2, nested: { a: [1, 2] } },
 				tags: ['a', 'b'],
 				took: 'PT1H',
-				span: { start: { value: 1, inclusive: true }, end: { value: 10, inclusive: false } },
+				// Ranges as a read serves them, which from PostGraphile 5.2 on says whether each is empty.
+				span: { empty: false, start: { value: 1, inclusive: true }, end: { value: 10, inclusive: false } },
 				validDuring: {
+					empty: false,
 					start: { value: '2026-01-01T09:00:00.000000', inclusive: true },
 					end: { value: '2026-06-01T00:00:00.000000', inclusive: false },
 				},
-				season: { start: { value: '2026-01-01', inclusive: true }, end: { value: '2026-04-01', inclusive: false } },
+				season: {
+					empty: false,
+					start: { value: '2026-01-01', inclusive: true },
+					end: { value: '2026-04-01', inclusive: false },
+				},
 			},
 		],
 	]),

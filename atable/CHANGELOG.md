@@ -1,5 +1,22 @@
 # Change Log - @stonecrop/atable
 
+## 0.66.2
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.2
+  - @stonecrop/themes@0.66.2
+  - @stonecrop/utilities@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- 800e0f9: A tree table indents each row by its `indent` again, instead of showing every level flush.
+- @stonecrop/schema@0.66.1
+  - @stonecrop/themes@0.66.1
+  - @stonecrop/utilities@0.66.1
+
 ## 0.66.0
 
 ### Minor Changes

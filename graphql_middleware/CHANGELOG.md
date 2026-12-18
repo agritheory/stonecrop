@@ -1,5 +1,18 @@
 # Change Log - @stonecrop/graphql-middleware
 
+## 0.66.2
+
+### Patch Changes
+
+- 220d6c2: An empty range reads as empty instead of as a range with no bounds, and a range read from PostGraphile 5.2 or later can be saved again after an edit.
+- @stonecrop/schema@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.1
+
 ## 0.66.0
 
 ### Patch Changes
