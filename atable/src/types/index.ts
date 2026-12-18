@@ -380,9 +380,7 @@ export interface TableDisplay {
 	open?: boolean
 
 	/**
-	 * The indentation level of the row node.
-	 *
-	 * Only applicable for tree and gantt views.
+	 * The row's `indent`: how far, in `ch`, the content of its first cell is moved in, in every view.
 	 *
 	 * @defaultValue 0
 	 */
@@ -416,9 +414,8 @@ export interface TableRow {
 	[key: string]: any
 
 	/**
-	 * The indentation level of the row node.
-	 *
-	 * Only applicable for tree and gantt views.
+	 * How far, in `ch`, the content of the row's first cell is moved in. Every view draws it; an app sets it larger per
+	 * level in a tree to show depth.
 	 *
 	 * @defaultValue 0
 	 */
