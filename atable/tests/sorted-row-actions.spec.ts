@@ -363,7 +363,8 @@ describe('row actions on a sorted table', { tags: ['component'] }, () => {
 			wrapper.vm.store.setFilter(0, { value: 's' })
 			wrapper.vm.store.sortByColumn(0)
 			await nextTick()
-			expect(shown(wrapper)).toEqual(['Costs', 'Fees', 'Sales'])
+			// Revenue holds no "s", and shows as the parent of Fees and Sales, which do.
+			expect(shown(wrapper)).toEqual(['Costs', 'Revenue', 'Fees', 'Sales'])
 
 			await act(wrapper, 'Fees', 'addSibling')
 

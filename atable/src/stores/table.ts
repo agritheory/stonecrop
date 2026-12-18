@@ -220,7 +220,13 @@ function withAncestors(
 	const shown = new Set<number>()
 	for (const match of matches) {
 		let index: number | null | undefined = match.originalIndex
-		while (typeof index === 'number' && index >= 0 && index < rows.length && !shown.has(index)) {
+		while (
+			typeof index === 'number' &&
+			Number.isInteger(index) &&
+			index >= 0 &&
+			index < rows.length &&
+			!shown.has(index)
+		) {
 			shown.add(index)
 			index = rows[index].parent
 		}
@@ -235,7 +241,7 @@ function withAncestors(
 /**
  * Sort tree rows among their siblings, keeping every row directly under its parent. Rows are grouped by
  * `parent` (an original row index), each group is sorted with `compare`, and the tree is walked depth-first.
- * A row whose parent isn't among `rows` (e.g. filtered out) is treated as a root.
+ * A row whose parent isn't among `rows` (a parent index that names no row) is treated as a root.
  * @internal
  */
 function sortTree<T extends TableRow & { originalIndex: number }>(rows: T[], compare: (a: T, b: T) => number): T[] {

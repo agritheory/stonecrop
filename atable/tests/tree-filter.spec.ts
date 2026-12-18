@@ -68,4 +68,13 @@ describe('Filtering a tree table', { tags: ['component'] }, () => {
 
 		expect(shown(store)).toEqual(['A', 'B'])
 	})
+
+	it("ignores a parent that isn't a row's index", () => {
+		const unanchored: TableRow[] = [{ account: 'Assets' }, { account: 'Cash', parent: 0.5 }]
+		const store = createTableStore({ columns, rows: unanchored, config: { view: 'tree' } })
+
+		store.setFilter(0, { value: 'cash' })
+
+		expect(shown(store)).toEqual(['Cash'])
+	})
 })
