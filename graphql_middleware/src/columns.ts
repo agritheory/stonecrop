@@ -1,5 +1,5 @@
 import { LIST_TYPES, TYPES } from '@dataplan/pg'
-import type { PgCodec, PgCodecAttribute, PgExecutor } from '@dataplan/pg'
+import type { PgCodec, PgCodecAttribute, PgEncodedValue, PgExecutor } from '@dataplan/pg'
 import { sql } from 'postgraphile/pg-sql2'
 import type { SQL } from 'postgraphile/pg-sql2'
 import { Temporal } from 'temporal-polyfill'
@@ -81,7 +81,12 @@ const fitsShape = (codec: PgCodec, value: unknown): boolean => {
 				typeof bound.inclusive === 'boolean' &&
 				bound.value !== null &&
 				fitsShape(rangeOfCodec, bound.value))
-		return isRecord(value) && hasExactly(value, ['start', 'end']) && fitsBound(value.start) && fitsBound(value.end)
+		if (!isRecord(value)) return false
+		// An empty range is `empty: true` and nothing else. A read from PostGraphile 5.2 on also sends
+		// `empty: false` beside the bounds of any other range, and a save may send that back.
+		if (value.empty === true) return hasExactly(value, ['empty'])
+		const keys = value.empty === false ? ['empty', 'start', 'end'] : ['start', 'end']
+		return hasExactly(value, keys) && fitsBound(value.start) && fitsBound(value.end)
 	}
 	if (attributes) {
 		return (
@@ -100,14 +105,22 @@ const shapeOf = (codec: PgCodec): string => {
 	const base = baseCodec(codec)
 	if (base.arrayOfCodec) {
 		const element = baseCodec(base.arrayOfCodec)
-		if (element.rangeOfCodec) return 'a list of ranges, each with a start and an end'
+		if (element.rangeOfCodec) return 'a list of ranges, each with a start and an end or empty'
 		if (element.attributes) return `a list of objects, each with exactly the fields ${fields(element)}`
 		return readsAsObject(element) ? 'a list' : 'a list of single values'
 	}
-	if (base.rangeOfCodec) return 'a range with a start and an end'
+	if (base.rangeOfCodec) return 'a range with a start and an end, or an empty range'
 	if (base.attributes) return `an object with exactly the fields ${fields(base)}`
 	return GEOMETRIC_TYPES.has(base) ? 'an object' : 'a single value, not an object'
 }
+
+/**
+ * One range as the text Postgres reads it. An empty range is written as Postgres's own `empty` here,
+ * not by the codec: before PostGraphile 5.2 the codec has no empty range and writes `{ empty: true }`
+ * as `(,)`, a range with no bounds.
+ */
+const rangeText = (codec: PgCodec, value: Record<string, unknown>): PgEncodedValue =>
+	value.empty === true ? 'empty' : codec.toPg(value)
 
 /** The cast for one date or time range, or `undefined` for any other type. */
 const dateRangeCast = (codec: PgCodec): ((range: SQL) => SQL) | undefined => {
@@ -117,14 +130,15 @@ const dateRangeCast = (codec: PgCodec): ((range: SQL) => SQL) | undefined => {
 	const edge = (fragment: SQL) =>
 		sql`case when isfinite(${fragment}) then ${castFromPg(fragment)} else ${fragment}::text end`
 	return range =>
-		sql`case when ${range} is null then null else json_build_array(lower_inc(${range}), ${edge(sql`lower(${range})`)}, ${edge(sql`upper(${range})`)}, upper_inc(${range}))::text end`
+		sql`case when ${range} is null then null else json_build_array(lower_inc(${range}), ${edge(sql`lower(${range})`)}, ${edge(sql`upper(${range})`)}, upper_inc(${range}), isempty(${range}))::text end`
 }
 
 /**
  * The select of a date or time range, or a list of them, keeping an infinite bound as the text Postgres
  * writes for it (`-infinity`) and a NULL range as null. Not PostGraphile's own cast, which reads an
  * infinite bound as no bound and a NULL range as one with no bounds, so a save of the read would write
- * `[-infinity, …)` back as `(, …)`. Bounds stay zone-free.
+ * `[-infinity, …)` back as `(, …)`. Bounds stay zone-free. It also says whether the range is empty, which
+ * the codec reads as `{ empty: true }` from PostGraphile 5.2 on and ignores before.
  */
 const dateRangeSelect = (codec: PgCodec, columnSql: SQL): SQL | undefined => {
 	const rangeCast = dateRangeCast(codec)
@@ -223,7 +237,7 @@ const intervalShape = (codec: PgCodec): 'one' | 'list' | undefined => {
  * `2026-01-01`. Three exceptions: a `timestamp`, or a list of them, served as the moment each names in
  * the database's zone (`2026-01-01T09:00:00.000000+00:00`; see `momentConversion`); an `interval`, or
  * a list of them, served as an ISO 8601 duration (see `isoDuration`); and a date or time range, or a
- * list of them, keeping its infinite bounds and a NULL (see `dateRangeSelect`).
+ * list of them, keeping its infinite bounds, a NULL and an empty range (see `dateRangeSelect`).
  *
  * Not `pg`'s type parsers: they turn `date` and `timestamp` into a Date at the server's local time,
  * which names another day or hour outside UTC, and a save writes that shifted value back. Not a
@@ -372,8 +386,15 @@ export function createColumnReader(
 			}
 			if (!fitsShape(codec, value)) return { refused: `must be ${shapeOf(codec)}` }
 			if (codec.arrayOfCodec) {
+				const element = baseCodec(codec.arrayOfCodec)
+				// As text elements Postgres reads as ranges, so that an empty one is written as `empty` (`rangeText`).
+				if (element.rangeOfCodec && Array.isArray(value)) {
+					const ranges = value.map((entry: unknown) => (isRecord(entry) ? rangeText(element, entry) : null))
+					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the text list codec writes a null element as NULL and any other as its text; its type names strings only
+					return { value: LIST_TYPES.text.toPg(ranges as string[]) }
+				}
 				// As text elements Postgres reads as intervals, since the interval codec writes only its own object.
-				if (baseCodec(codec.arrayOfCodec) === TYPES.interval && Array.isArray(value)) {
+				if (element === TYPES.interval && Array.isArray(value)) {
 					const durations = value.map((entry: unknown) => (typeof entry === 'string' ? signEachPart(entry) : entry))
 					// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the text list codec writes a null element as NULL and any other as its text; its type names strings only
 					return { value: LIST_TYPES.text.toPg(durations as string[]) }
@@ -382,7 +403,9 @@ export function createColumnReader(
 				return { value: (momentConversion(columnCodec)?.codec ?? codec).toPg(value) }
 			}
 			if (codec === TYPES.interval && typeof value === 'string') return { value: signEachPart(value) }
-			// A range, a composite or a geometric value, which the shape check has made an object.
+			// A range, which the shape check has made an object; `rangeText` writes an empty one.
+			if (codec.rangeOfCodec && isRecord(value)) return { value: rangeText(codec, value) }
+			// A composite or a geometric value, which the shape check has made an object.
 			return readsAsObject(codec) ? { value: codec.toPg(value) } : { value }
 		},
 
