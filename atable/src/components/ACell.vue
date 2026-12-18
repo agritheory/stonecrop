@@ -598,6 +598,12 @@ defineExpose({
 </script>
 
 <style>
+/* Registered so the indent stops at its own cell, and a table drawn inside the cell isn't moved in too. */
+@property --atable-cell-indent {
+	syntax: '<length>';
+	inherits: false;
+	initial-value: 0px;
+}
 .atable-cell {
 	background-color: inherit;
 	border-radius: 0px;

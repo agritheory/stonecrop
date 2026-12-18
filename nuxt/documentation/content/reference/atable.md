@@ -4055,7 +4055,7 @@ export interface TableDisplay {
 |----------|------|-------------|
 | childrenOpen? | `boolean` | Indicates whether a row node's child nodes are open or closed. Only applicable for tree views. |
 | expanded? | `boolean` | Indicates whether a row node is expanded or collapsed. Only applicable for list-expansion views. |
-| indent? | `number` | The indentation level of the row node. Only applicable for tree and gantt views. |
+| indent? | `number` | The row's `indent`: how far, in `ch`, the content of its first cell is moved in, in every view. |
 | isParent? | `boolean` | Indicates whether a row node is a parent node. This is evaluated automatically while rendering the table. Only applicable for tree views. |
 | isRoot? | `boolean` | Indicates whether a row node is a root node. This is evaluated automatically while rendering the table. Only applicable for tree views. |
 | open? | `boolean` | Indicates whether a row node is visible. This is evaluated automatically while rendering the table. Only applicable for tree views. |
@@ -4185,7 +4185,7 @@ export interface TableRow {
 | Property | Type | Description |
 |----------|------|-------------|
 | gantt? | `GanttOptions` | The options to use when rendering the row as a Gantt table. |
-| indent? | `number` | The indentation level of the row node. Only applicable for tree and gantt views. |
+| indent? | `number` | How far, in `ch`, the content of the row's first cell is moved in. Every view draws it; an app sets it larger per level in a tree to show depth. |
 | parent? | `number` | The HTML parent element for the row node. This is evaluated automatically while rendering the table. Only applicable for tree and gantt views. |
 
 ### TableStore
