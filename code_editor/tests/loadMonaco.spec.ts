@@ -34,20 +34,40 @@ describe('loadMonaco', { tags: ['unit'] }, () => {
 	it('gives each label the worker that serves it', async () => {
 		await loadMonaco()
 		const getWorker = self.MonacoEnvironment!.getWorker!
-		const built = (label: string) => (getWorker('workerMain.js', label) as unknown as { worker: string }).worker
-		expect([built('json'), built('scss'), built('razor'), built('javascript'), built('editorWorkerService')]).toEqual([
-			'json',
-			'css',
-			'html',
-			'typescript',
-			'editor',
-		])
+		const built = async (label: string) =>
+			((await getWorker('workerMain.js', label)) as unknown as { worker: string }).worker
+		const labels = ['json', 'scss', 'razor', 'javascript', 'editorWorkerService']
+		expect(await Promise.all(labels.map(built))).toEqual(['json', 'css', 'html', 'typescript', 'editor'])
 	})
 
 	it('names each worker after its label, as Monaco does', async () => {
 		await loadMonaco()
-		const worker = self.MonacoEnvironment!.getWorker!('workerMain.js', 'scss') as unknown as { label?: string }
+		const worker = (await self.MonacoEnvironment!.getWorker!('workerMain.js', 'scss')) as unknown as { label?: string }
 		expect(worker.label).toBe('scss')
+	})
+
+	it('downloads the worker list again after a failed download', async () => {
+		// A fresh module graph whose worker list fails to download once, as on a dropped connection.
+		vi.resetModules()
+		let failuresLeft = 1
+		vi.doMock('../src/monaco/workers', async importOriginal => {
+			if (failuresLeft > 0) {
+				failuresLeft--
+				throw new Error('Failed to fetch dynamically imported module')
+			}
+			return importOriginal()
+		})
+		try {
+			const { loadMonaco: loadMonacoAfresh } = await import('../src/monaco/loadMonaco')
+			await loadMonacoAfresh()
+			const worker = self.MonacoEnvironment!.getWorker!('workerMain.js', 'json') as unknown as Promise<{
+				worker: string
+			}>
+			expect(failuresLeft).toBe(0)
+			expect((await worker).worker).toBe('json')
+		} finally {
+			vi.doUnmock('../src/monaco/workers')
+		}
 	})
 
 	it("keeps an app's own getWorker", async () => {

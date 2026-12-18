@@ -34,4 +34,18 @@ describe('ssr', { tags: ['e2e', 'nuxt'] }, async () => {
 		const fromCdn = scripts.filter(file => readFileSync(resolve(clientDir, file), 'utf8').includes('cdn.jsdelivr.net'))
 		expect(fromCdn, 'a built script still loads Monaco from jsDelivr').toEqual([])
 	})
+
+	it("doesn't have a page without a code editor download Monaco's workers", async () => {
+		const clientDir = resolve(useTestContext().nuxt!.options.buildDir, 'output/public/_nuxt')
+		const workerFiles = readdirSync(clientDir).filter(file => file.includes('.worker'))
+		expect(workerFiles).toHaveLength(5)
+
+		const html = await $fetch<string>('/')
+		const links = [...html.matchAll(/<link[^>]*>/g)].map(match => match[0])
+		expect(
+			links.some(link => link.includes('rel="modulepreload"')),
+			'the page carries no resource hints to check'
+		).toBe(true)
+		expect(links.filter(link => workerFiles.some(file => link.includes(file)))).toEqual([])
+	})
 })
