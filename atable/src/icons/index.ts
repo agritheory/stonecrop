@@ -36,12 +36,6 @@ const MoveUpIcon =
 const MoveDownIcon =
 	'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 3v9.5M4.5 9 8 12.5 11.5 9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
-// Tree action icons are inline too: a row, and a dashed new row below it, indented for a child.
-const AddChildIcon =
-	'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.75" width="13" height="4.5" rx="1"/><path d="M4 6.25v5.5h2" stroke-linecap="round" stroke-linejoin="round"/><rect x="6.5" y="9.5" width="8" height="4.5" rx="1" stroke-dasharray="2 1.5"/></svg>'
-const AddSiblingIcon =
-	'<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.75" width="13" height="4.5" rx="1"/><rect x="1.5" y="9.5" width="13" height="4.5" rx="1" stroke-dasharray="2 1.5"/></svg>'
-
 export { AddIcon, DeleteIcon, DuplicateIcon, InsertAboveIcon, InsertBelowIcon, MoveIcon, OpenIcon }
 
 /**
@@ -51,8 +45,8 @@ export { AddIcon, DeleteIcon, DuplicateIcon, InsertAboveIcon, InsertBelowIcon, M
  */
 export const actionIcons: Record<string, string> = {
 	add: AddIcon,
-	addChild: AddChildIcon,
-	addSibling: AddSiblingIcon,
+	addChild: AddIcon,
+	addSibling: InsertBelowIcon,
 	delete: DeleteIcon,
 	duplicate: DuplicateIcon,
 	insertAbove: InsertAboveIcon,
