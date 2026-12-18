@@ -945,9 +945,10 @@ export const createTableStore = (initData: {
 
 		/**
 		 * Renumber what points at rows by their places after rows were added, removed or moved: tree
-		 * rows' `parent`, the modified and expand states kept by row index, and the open picker's row
-		 * (the picker closes if its row is removed). Without it, a row added above a tree's later rows
-		 * leaves them naming the row before their parent as theirs.
+		 * rows' `parent`, the modified and expand states kept by row index, the open picker's row (the
+		 * picker closes if its row is removed), and the bars a Gantt arrow joins. Without it, a row added
+		 * above a tree's later rows leaves them naming the row before their parent as theirs, and an arrow
+		 * joins the bars of whichever rows took its rows' places.
 		 *
 		 * Only a tree table's `parent` names a row: in any other view it is the app's own data, and is
 		 * left as it is. A row whose parent was removed moves up to that parent's own parent, and every
@@ -1024,6 +1025,25 @@ export const createTableStore = (initData: {
 				if (pickerRow === undefined) modal.value.visible = false
 				else modal.value.rowIndex = pickerRow
 			}
+
+			// An arrow names its bars by id, and a bar's id carries its row's index. An arrow to a removed row's bar goes
+			// with the row, rather than join the bar of the row that takes its place.
+			const renumberBar = (barId: string) => {
+				const bar = parseGanttBarId(barId)
+				if (!bar) return barId
+				const rowIndex = newIndexOf(bar.rowIndex)
+				return rowIndex === undefined ? undefined : ganttBarId(rowIndex, bar.colIndex)
+			}
+			connectionPaths.value = connectionPaths.value.flatMap(connection => {
+				const fromBarId = renumberBar(connection.from.barId)
+				const toBarId = renumberBar(connection.to.barId)
+				if (fromBarId === undefined || toBarId === undefined) return []
+				if (fromBarId === connection.from.barId && toBarId === connection.to.barId) return [connection]
+				const from = { ...connection.from, barId: fromBarId }
+				const to = { ...connection.to, barId: toBarId }
+				const connectionId = connectionPathId(ganttHandleId(fromBarId, from.side), ganttHandleId(toBarId, to.side))
+				return [{ ...connection, id: connectionId, from, to }]
+			})
 		}
 
 		/**
@@ -1274,19 +1294,6 @@ export const createTableStore = (initData: {
 
 			const reordered: TableRow[] = [...rows.value]
 			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = rows.value[oldIndex]))
-
-			// An arrow names its bars by id, and a bar's id carries its row's index.
-			const renumberBar = (barId: string) => {
-				const bar = parseGanttBarId(barId)
-				return bar ? ganttBarId(newIndexOf[bar.rowIndex] ?? bar.rowIndex, bar.colIndex) : barId
-			}
-			connectionPaths.value = connectionPaths.value.map(connection => {
-				const from = { ...connection.from, barId: renumberBar(connection.from.barId) }
-				const to = { ...connection.to, barId: renumberBar(connection.to.barId) }
-				if (from.barId === connection.from.barId && to.barId === connection.to.barId) return connection
-				const connectionId = connectionPathId(ganttHandleId(from.barId, from.side), ganttHandleId(to.barId, to.side))
-				return { ...connection, id: connectionId, from, to }
-			})
 
 			rows.value = reordered
 			reindexRows(oldIndex => newIndexOf[oldIndex] ?? oldIndex)
