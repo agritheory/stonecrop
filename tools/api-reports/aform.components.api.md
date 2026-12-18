@@ -152,6 +152,7 @@ props: {
   defaultSeconds?: number \| undefined
   defaultMeridiem?: string \| undefined
   useSeconds?: boolean \| undefined
+  label?: string \| undefined
 }
 emits: {
   get-date: [{ selected: string; start?: string \| null \| undefined; end?: string \| null \| undefined; }]
@@ -197,6 +198,7 @@ props: {
   defaultMeridiem?: string \| undefined
   useSeconds?: boolean \| undefined
   label?: string \| undefined
+  ariaLabel?: string \| undefined
   mode?: string \| undefined
   uuid?: string \| undefined
   modelValue?: string \| null \| undefined
