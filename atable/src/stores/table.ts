@@ -209,9 +209,39 @@ export function getIndent(colIndex: number, indentLevel?: number): string {
 }
 
 /**
+ * The tree rows `matches` together with every ancestor of each, in table order. A `parent` that isn't a row
+ * index is ignored, and a parent cycle stops the walk at the first row seen twice.
+ * @internal
+ */
+function withAncestors(
+	rows: TableRow[],
+	matches: Array<{ originalIndex: number }>
+): Array<TableRow & { originalIndex: number }> {
+	const shown = new Set<number>()
+	for (const match of matches) {
+		let index: number | null | undefined = match.originalIndex
+		while (
+			typeof index === 'number' &&
+			Number.isInteger(index) &&
+			index >= 0 &&
+			index < rows.length &&
+			!shown.has(index)
+		) {
+			shown.add(index)
+			index = rows[index].parent
+		}
+	}
+	const kept: Array<TableRow & { originalIndex: number }> = []
+	rows.forEach((row, originalIndex) => {
+		if (shown.has(originalIndex)) kept.push({ ...row, originalIndex })
+	})
+	return kept
+}
+
+/**
  * Sort tree rows among their siblings, keeping every row directly under its parent. Rows are grouped by
  * `parent` (an original row index), each group is sorted with `compare`, and the tree is walked depth-first.
- * A row whose parent isn't among `rows` (e.g. filtered out) is treated as a root.
+ * A row whose parent isn't among `rows` (a parent index that names no row) is treated as a root.
  * @internal
  */
 function sortTree<T extends TableRow & { originalIndex: number }>(rows: T[], compare: (a: T, b: T) => number): T[] {
@@ -518,6 +548,12 @@ export const createTableStore = (initData: {
 					return applyFilter(cellValue, filter, column)
 				})
 			})
+
+			// A tree row shows under its parent and is indented as one of its rows, so a match whose parent the
+			// filter hides would read as one of the rows above it. Keep every match's ancestors, in table order.
+			if (isTreeView.value && filtered.length < rows.value.length) {
+				filtered = withAncestors(rows.value, filtered)
+			}
 
 			// Apply sorting if active
 			const compare = sortCompare.value
