@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.66.3
+
+### Patch Changes
+
+- 7e125da: Filtering a tree table keeps the parents of each matching row, so a row no longer shows among another parent's rows.
+- @stonecrop/schema@0.66.3
+  - @stonecrop/themes@0.66.3
+  - @stonecrop/utilities@0.66.3
+
 ## 0.66.2
 
 ### Patch Changes

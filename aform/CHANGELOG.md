@@ -1,5 +1,15 @@
 # Change Log - @stonecrop/aform
 
+## 0.66.3
+
+### Patch Changes
+
+- Updated dependencies [7e125da]
+  - @stonecrop/atable@0.66.3
+  - @stonecrop/schema@0.66.3
+  - @stonecrop/themes@0.66.3
+  - @stonecrop/utilities@0.66.3
+
 ## 0.66.2
 
 ### Patch Changes
