@@ -1,5 +1,34 @@
 # Change Log - @stonecrop/atable
 
+## 0.66.2
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.2
+  - @stonecrop/themes@0.66.2
+  - @stonecrop/utilities@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- 800e0f9: A tree table indents each row by its `indent` again, instead of showing every level flush.
+- @stonecrop/schema@0.66.1
+  - @stonecrop/themes@0.66.1
+  - @stonecrop/utilities@0.66.1
+
+## 0.66.0
+
+### Minor Changes
+
+- 857e344: A tree table's row actions offer Add Child and Add Sibling in place of Add, Insert Above, Insert Below, Move Up and Move Down, which a tree table now leaves out with a console error naming them, and on a tree Duplicate puts the copy after the original's rows.
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.0
+  - @stonecrop/themes@0.66.0
+  - @stonecrop/utilities@0.66.0
+
 ## 0.65.12
 
 ### Patch Changes

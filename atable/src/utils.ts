@@ -1,4 +1,8 @@
-import type { RowActionsConfig, RowActionType } from './types'
+import type { RowActionsConfig, RowActionType, TableConfig, TreeGanttTableConfig, TreeTableConfig } from './types'
+
+/** Whether a table's config draws a tree, with or without Gantt bars. @internal */
+export const isTreeConfig = (config: TableConfig): config is TreeTableConfig | TreeGanttTableConfig =>
+	config.view === 'tree' || config.view === 'tree-gantt'
 
 export const isHtmlString = (htmlString: string) => {
 	const $document = new DOMParser().parseFromString(htmlString, 'text/html')
@@ -21,12 +25,35 @@ export const rowActionTypes: RowActionType[] = [
 	'moveUp',
 	'moveDown',
 	'duplicate',
+	'addChild',
+	'addSibling',
 	'insertAbove',
 	'insertBelow',
 	'add',
 	'delete',
 	'move',
 ]
+
+const treeRowActions = new Set<RowActionType>(['addChild', 'addSibling'])
+const listRowActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
+
+// A tree table offers Add Child and Add Sibling in place of Add, Insert Above, Insert Below, Move Up and Move Down,
+// and no other table offers them.
+const notOfferedBy = (config: TableConfig) => (isTreeConfig(config) ? listRowActions : treeRowActions)
+
+/**
+ * The row actions a table's config chooses that its view offers, in the order they are shown.
+ * @internal
+ */
+export const offeredRowActions = (config: TableConfig): RowActionType[] =>
+	chosenRowActions(config.rowActions).filter(type => !notOfferedBy(config).has(type))
+
+/**
+ * The row actions a table's config chooses that its view doesn't offer, for a console error naming them.
+ * @internal
+ */
+export const rowActionsTheViewLacks = (config: TableConfig): RowActionType[] =>
+	config.rowActions?.enabled ? chosenRowActions(config.rowActions).filter(type => notOfferedBy(config).has(type)) : []
 
 /**
  * The row actions a table's config chooses, in the order they are shown: each one set to `true`, or to options
