@@ -68,7 +68,10 @@ describe('the boxes of a start and an end time', () => {
 		expect(wrapper.findAll('label').map(label => label.text())).toEqual(['Lead Time'])
 
 		await wrapper.setProps({ label: 'Transit Time' })
-		expect(timeNames(wrapper)[1][0]).toBe('Transit Time end time hours')
+		expect(timeNames(wrapper).map(timeBoxes => timeBoxes[0])).toEqual([
+			'Transit Time start time hours',
+			'Transit Time end time hours',
+		])
 	})
 
 	it('say which time they belong to without a label', () => {
