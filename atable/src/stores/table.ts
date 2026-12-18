@@ -3,7 +3,7 @@ import { componentCategory } from '@stonecrop/schema'
 import type { BadgeDescriptor } from '@stonecrop/schema'
 import { compareSemver, formatTimeOfDay, fromISODate, parseTimeOfDay } from '@stonecrop/utilities'
 import { Temporal } from 'temporal-polyfill'
-import { type CSSProperties, computed, ref } from 'vue'
+import { type CSSProperties, computed, ref, watch } from 'vue'
 
 import { linkSearchableText } from '../linkSearchableText'
 import type {
@@ -21,7 +21,15 @@ import type {
 } from '../types'
 import { resolveFilterType } from '../resolveFilterType'
 import { isTableTuplePickerModal, tableTuplePickerModalComponent } from '../tuplePickerModal'
-import { formatCurrency, formatQuantity, formatRichText, generateHash } from '../utils'
+import {
+	formatCurrency,
+	formatQuantity,
+	formatRichText,
+	generateHash,
+	isTreeConfig,
+	offeredRowActions,
+	rowActionsTheViewLacks,
+} from '../utils'
 
 /**
  * Represents the state of a single filter
@@ -55,6 +63,27 @@ function comparableValue(cellValue: unknown, column: TableColumn): unknown {
 		cellValue !== null && typeof cellValue === 'object' && key in cellValue ? Reflect.get(cellValue, key) : undefined
 	return category === 'quantity' ? (field('stockQty') ?? field('qty')) : (field('baseAmount') ?? field('amount'))
 }
+
+/**
+ * The id of a Gantt bar, from the row and column its cell sits in. Arrows name their bars by it.
+ * @internal
+ */
+export const ganttBarId = (rowIndex: number, colIndex: number) => `gantt-bar-row-${rowIndex}-col-${colIndex}`
+
+/** The row and column a Gantt bar's id names, or undefined for an id `ganttBarId` did not make. */
+const parseGanttBarId = (barId: string): { rowIndex: number; colIndex: number } | undefined => {
+	const match = /^gantt-bar-row-(\d+)-col-(\d+)$/.exec(barId)
+	return match ? { rowIndex: Number(match[1]), colIndex: Number(match[2]) } : undefined
+}
+
+/**
+ * The id of the handle at one end of a Gantt bar.
+ * @internal
+ */
+export const ganttHandleId = (barId: string, side: 'left' | 'right') => `${barId}-connection-${side}`
+
+/** The id of the arrow between two handles. */
+const connectionPathId = (fromHandleId: string, toHandleId: string) => `connection-${fromHandleId}-${toHandleId}`
 
 function isNodeOpen(rowIndex: number, treeDisplay: TableDisplay[]): boolean {
 	const row = treeDisplay[rowIndex]
@@ -271,10 +300,7 @@ export const createTableStore = (initData: {
 			// Helper function to determine if children should be open based on expansion mode
 			const shouldChildrenBeOpen = (rowIndex: number): boolean => {
 				const currentConfig = config.value
-				const expansionMode =
-					currentConfig.view === 'tree' || currentConfig.view === 'tree-gantt'
-						? currentConfig.defaultTreeExpansion
-						: undefined
+				const expansionMode = isTreeConfig(currentConfig) ? currentConfig.defaultTreeExpansion : undefined
 
 				if (!expansionMode) return true // Default behavior - start expanded (leaf mode)
 
@@ -385,10 +411,7 @@ export const createTableStore = (initData: {
 		// getters
 		const hasPinnedColumns = computed(() => columns.value.some(col => col.pinned))
 		const isGanttView = computed(() => config.value.view === 'gantt' || config.value.view === 'tree-gantt')
-		const isTreeView = computed(() => config.value.view === 'tree' || config.value.view === 'tree-gantt')
-		// Tree rows name their parent, and Gantt arrows their bars, by the rows' places: row actions
-		// there keep the rows' own order rather than taking the order a sort shows (#601).
-		const keepsRowOrder = computed(() => isTreeView.value || isGanttView.value)
+		const isTreeView = computed(() => isTreeConfig(config.value))
 		const isDependencyGraphEnabled = computed(() => {
 			const currentConfig = config.value
 			return currentConfig.view === 'gantt' || currentConfig.view === 'tree-gantt'
@@ -405,11 +428,68 @@ export const createTableStore = (initData: {
 			config.value.view ? ['list', 'tree', 'tree-gantt', 'list-expansion'].includes(config.value.view) : false
 		)
 
-		// How many cells one rendered row spans: data columns, the index/chevron column (`zeroColumn`) and the
-		// row-actions column when enabled. Every full-width row (empty state, footer, expanded panel) reads this.
-		const columnCount = computed(
-			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (config.value.rowActions?.enabled ? 1 : 0)
+		// Whether rows show a row-actions column: row actions are on and the config chooses at least one the view
+		// offers, as a column of buttons that open an empty menu would offer something that does nothing (#634).
+		const hasRowActions = computed(
+			() => !!config.value.rowActions?.enabled && offeredRowActions(config.value).length > 0
 		)
+
+		// Actions the config lists that its view doesn't offer are left out of the menu and named once in the console,
+		// whether the config is replaced or changed in place.
+		const lackingRowActions = computed(() => rowActionsTheViewLacks(config.value).join(', '))
+		watch(
+			lackingRowActions,
+			lacking => {
+				if (!lacking) return
+				console.error(
+					isTreeView.value
+						? `ATable: a tree table doesn't offer the row actions ${lacking}; it offers addChild and addSibling.`
+						: `ATable: only a tree table offers the row actions ${lacking}.`
+				)
+			},
+			{ immediate: true }
+		)
+
+		// How many cells one rendered row spans: data columns, the index/chevron column (`zeroColumn`) and the
+		// row-actions column when shown (`hasRowActions`). Every full-width row (empty state, footer,
+		// expanded panel) reads this.
+		const columnCount = computed(
+			() => columns.value.length + (zeroColumn.value ? 1 : 0) + (hasRowActions.value ? 1 : 0)
+		)
+
+		// How the active sort orders two rows, or null when no sort is active.
+		const sortCompare = computed(() => {
+			if (sortState.value.column === null || !sortState.value.direction) return null
+			const column = columns.value[sortState.value.column]
+			const direction = sortState.value.direction
+
+			const compare = (a: TableRow, b: TableRow) => {
+				let aVal = comparableValue(a[column.name], column)
+				let bVal = comparableValue(b[column.name], column)
+
+				if (aVal === null || aVal === undefined) aVal = ''
+				if (bVal === null || bVal === undefined) bVal = ''
+
+				// By version precedence, the order the `semver` Postgres type sorts in: 1.2.0 before 1.10.0.
+				if (componentCategory(column.component) === 'semver') {
+					const cmp = compareSemver(String(aVal), String(bVal))
+					return direction === 'asc' ? cmp : -cmp
+				}
+
+				const aNum = Number(aVal)
+				const bNum = Number(bVal)
+				const isNumeric = !isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== ''
+
+				if (isNumeric) {
+					return direction === 'asc' ? aNum - bNum : bNum - aNum
+				} else {
+					const aStr = String(aVal).toLowerCase()
+					const bStr = String(bVal).toLowerCase()
+					return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
+				}
+			}
+			return compare
+		})
 
 		const filteredRows = computed(() => {
 			let filtered: Array<TableRow & { originalIndex: number }> = rows.value.map((row, originalIndex) => ({
@@ -440,36 +520,8 @@ export const createTableStore = (initData: {
 			})
 
 			// Apply sorting if active
-			if (sortState.value.column !== null && sortState.value.direction) {
-				const column = columns.value[sortState.value.column]
-				const direction = sortState.value.direction
-
-				const compare = (a: TableRow, b: TableRow) => {
-					let aVal = comparableValue(a[column.name], column)
-					let bVal = comparableValue(b[column.name], column)
-
-					if (aVal === null || aVal === undefined) aVal = ''
-					if (bVal === null || bVal === undefined) bVal = ''
-
-					// By version precedence, the order the `semver` Postgres type sorts in: 1.2.0 before 1.10.0.
-					if (componentCategory(column.component) === 'semver') {
-						const cmp = compareSemver(String(aVal), String(bVal))
-						return direction === 'asc' ? cmp : -cmp
-					}
-
-					const aNum = Number(aVal)
-					const bNum = Number(bVal)
-					const isNumeric = !isNaN(aNum) && !isNaN(bNum) && aVal !== '' && bVal !== ''
-
-					if (isNumeric) {
-						return direction === 'asc' ? aNum - bNum : bNum - aNum
-					} else {
-						const aStr = String(aVal).toLowerCase()
-						const bStr = String(bVal).toLowerCase()
-						return direction === 'asc' ? aStr.localeCompare(bStr) : bStr.localeCompare(aStr)
-					}
-				}
-
+			const compare = sortCompare.value
+			if (compare) {
 				filtered = isTreeView.value ? sortTree(filtered, compare) : filtered.toSorted(compare)
 			}
 
@@ -552,7 +604,8 @@ export const createTableStore = (initData: {
 				return ''
 			}
 
-			if (isTreeView.value && (display.value[rowIndex].isRoot || display.value[rowIndex].isParent)) {
+			// Only a row with rows under it has anything to open or close: a top-level row with none gets no arrow (#624).
+			if (isTreeView.value && display.value[rowIndex].isParent) {
 				return display.value[rowIndex].childrenOpen ? '▼' : '►'
 			}
 
@@ -565,6 +618,9 @@ export const createTableStore = (initData: {
 
 		const toggleRowExpand = (rowIndex: number) => {
 			if (isTreeView.value) {
+				// A row with nothing under it shows no arrow, and clicking its cell opens and closes nothing.
+				if (!display.value[rowIndex]?.isParent) return
+
 				const currentState = rowExpandStates.value[rowIndex] || {}
 				const currentChildrenOpen = currentState.childrenOpen ?? display.value[rowIndex].childrenOpen
 				const newChildrenOpen = !currentChildrenOpen
@@ -780,7 +836,7 @@ export const createTableStore = (initData: {
 			}
 
 			const connection: ConnectionPath = {
-				id: `connection-${fromHandleId}-${toHandleId}`,
+				id: connectionPathId(fromHandleId, toHandleId),
 				from: {
 					barId: fromHandle.barId,
 					side: fromHandle.side,
@@ -852,7 +908,99 @@ export const createTableStore = (initData: {
 		// Row action methods
 
 		/**
+		 * Renumber what points at rows by their places after rows were added, removed or moved: tree
+		 * rows' `parent`, the modified and expand states kept by row index, and the open picker's row
+		 * (the picker closes if its row is removed). Without it, a row added above a tree's later rows
+		 * leaves them naming the row before their parent as theirs.
+		 *
+		 * Only a tree table's `parent` names a row: in any other view it is the app's own data, and is
+		 * left as it is. A row whose parent was removed moves up to that parent's own parent, and every
+		 * row under a removed row shifts left by the indent between the removed row and its child, so a
+		 * tree indented 2 per level stays 2 per level.
+		 * Rows are replaced rather than changed in place, as they are the host's own objects.
+		 * @param newIndexOf - A row's index before the change to its index after, or undefined for a
+		 * removed row
+		 * @param before - The rows before the change; used to lift the children of a removed row
+		 */
+		const reindexRows = (newIndexOf: (oldIndex: number) => number | undefined, before: TableRow[] = []) => {
+			const oldParentOf = (oldIndex: number) => {
+				const parent = before[oldIndex]?.parent
+				return typeof parent === 'number' ? parent : undefined
+			}
+
+			// The nearest ancestor that is still there, by its index after the change.
+			const keptAncestor = (oldIndex: number) => {
+				let ancestor: number | undefined = oldIndex
+				const seen = new Set<number>()
+				while (ancestor !== undefined && newIndexOf(ancestor) === undefined && !seen.has(ancestor)) {
+					seen.add(ancestor)
+					ancestor = oldParentOf(ancestor)
+				}
+				return ancestor === undefined ? undefined : newIndexOf(ancestor)
+			}
+
+			// How far a removed row's subtree shifts left: the indent between it and its child. A row
+			// without `indent` is drawn at 0, so it counts as 0 here too.
+			const indentGap = (removed: number) => {
+				const child = before.findIndex((_, oldIndex) => oldParentOf(oldIndex) === removed)
+				return child < 0 ? 0 : (before[child].indent || 0) - (before[removed]?.indent || 0)
+			}
+
+			// How far a row shifts left: the gaps of all its removed ancestors, from its parent up, so a
+			// grandchild of a removed row stays one level below its parent.
+			const lostIndent = (oldParent: number) => {
+				let lost = 0
+				const seen = new Set<number>()
+				for (let ancestor: number | undefined = oldParent; ancestor !== undefined && !seen.has(ancestor);) {
+					seen.add(ancestor)
+					if (newIndexOf(ancestor) === undefined) lost += indentGap(ancestor)
+					ancestor = oldParentOf(ancestor)
+				}
+				return lost
+			}
+
+			if (isTreeView.value)
+				rows.value.forEach((row, index) => {
+					if (typeof row.parent !== 'number') return
+					const kept = keptAncestor(row.parent)
+					// In a parent cycle, the walk can end at the row itself, which would make it its own parent.
+					const parent = kept === index ? undefined : kept
+					const lost = lostIndent(row.parent)
+					if (parent === row.parent && lost === 0) return
+					const renumbered: TableRow = { ...row, parent }
+					if (parent === undefined) delete renumbered.parent
+					if (lost && row.indent) renumbered.indent = Math.max(0, row.indent - lost)
+					rows.value[index] = renumbered
+				})
+
+			const remap = <T>(byIndex: Record<number, T>) => {
+				const remapped: Record<number, T> = {}
+				for (const [key, value] of Object.entries(byIndex)) {
+					const newIndex = newIndexOf(Number(key))
+					if (newIndex !== undefined) remapped[newIndex] = value
+				}
+				return remapped
+			}
+			rowModifications.value = remap(rowModifications.value)
+			rowExpandStates.value = remap(rowExpandStates.value)
+			if (modal.value.rowIndex !== undefined) {
+				const pickerRow = newIndexOf(modal.value.rowIndex)
+				if (pickerRow === undefined) modal.value.visible = false
+				else modal.value.rowIndex = pickerRow
+			}
+		}
+
+		/**
+		 * Renumber after one row was put in at `index`, pushing the rows from there down by one. The
+		 * new row's own parent, like every other row's, names a row by its index before the insert.
+		 */
+		const reindexAfterInsert = (index: number) => reindexRows(oldIndex => (oldIndex >= index ? oldIndex + 1 : oldIndex))
+
+		/**
 		 * Add a new row to the table.
+		 *
+		 * On a tree table, rows after the new one keep their parents. The new row has the parent
+		 * `rowData` gives it, if any, by that row's index before the insert.
 		 * @param rowData - Optional partial row data to initialize the new row with
 		 * @param position - Where to insert the row: 'start', 'end', or a specific index
 		 * @returns The index of the newly added row
@@ -865,20 +1013,21 @@ export const createTableStore = (initData: {
 			let insertIndex: number
 			if (position === 'start') {
 				insertIndex = 0
-				rows.value.unshift(newRow)
 			} else if (position === 'end') {
 				insertIndex = rows.value.length
-				rows.value.push(newRow)
 			} else {
 				insertIndex = Math.max(0, Math.min(position, rows.value.length))
-				rows.value.splice(insertIndex, 0, newRow)
 			}
+			rows.value.splice(insertIndex, 0, newRow)
+			reindexAfterInsert(insertIndex)
 
 			return insertIndex
 		}
 
 		/**
 		 * Delete a row from the table.
+		 *
+		 * On a tree table, the deleted row's children move up to its own parent.
 		 * @param rowIndex - The index of the row to delete
 		 * @returns The deleted row, or null if the index was invalid
 		 */
@@ -887,42 +1036,98 @@ export const createTableStore = (initData: {
 				return null
 			}
 
+			const before = [...rows.value]
 			const [deletedRow] = rows.value.splice(rowIndex, 1)
-
-			// Clean up row modifications tracking for the deleted row
-			delete rowModifications.value[rowIndex]
-			delete rowExpandStates.value[rowIndex]
-
-			// Shift modification/expand state indices for rows after the deleted one
-			const newModifications: Record<number, boolean> = {}
-			const newExpandStates: Record<number, { childrenOpen?: boolean; expanded?: boolean }> = {}
-
-			for (const [key, value] of Object.entries(rowModifications.value)) {
-				const idx = parseInt(key)
-				if (idx > rowIndex) {
-					newModifications[idx - 1] = value
-				} else {
-					newModifications[idx] = value
-				}
-			}
-
-			for (const [key, value] of Object.entries(rowExpandStates.value)) {
-				const idx = parseInt(key)
-				if (idx > rowIndex) {
-					newExpandStates[idx - 1] = value
-				} else {
-					newExpandStates[idx] = value
-				}
-			}
-
-			rowModifications.value = newModifications
-			rowExpandStates.value = newExpandStates
+			reindexRows(
+				oldIndex => (oldIndex === rowIndex ? undefined : oldIndex > rowIndex ? oldIndex - 1 : oldIndex),
+				before
+			)
 
 			return deletedRow
 		}
 
+		// The index just past a tree row and every row under it, where the row's own group goes on.
+		const afterRowsUnder = (rowIndex: number) => {
+			const isUnder = (index: number) => {
+				const seen = new Set<number>()
+				for (let parent = rows.value[index].parent; typeof parent === 'number' && !seen.has(parent);) {
+					if (parent === rowIndex) return true
+					seen.add(parent)
+					parent = rows.value[parent]?.parent
+				}
+				return false
+			}
+			let last = rowIndex
+			rows.value.forEach((_, index) => {
+				if (index > last && isUnder(index)) last = index
+			})
+			return last + 1
+		}
+
+		// A new child's indent, kept in step with the tree as Delete keeps it: the indent of the row's first child, or
+		// the row's own indent plus the step between it and its parent. A child of a top-level row with no children
+		// gets none, as nothing gives the step.
+		const childIndent = (rowIndex: number): number | undefined => {
+			const row = rows.value[rowIndex]
+			const firstChild = rows.value.find(candidate => candidate.parent === rowIndex)
+			if (firstChild) return firstChild.indent
+			const parent = typeof row.parent === 'number' ? rows.value[row.parent] : undefined
+			if (!parent || (row.indent === undefined && parent.indent === undefined)) return undefined
+			return Math.max(0, 2 * (row.indent || 0) - (parent.indent || 0))
+		}
+
+		// A tree action called on another table adds nothing, and says so in the console.
+		const offTree = (action: string) => {
+			if (isTreeView.value) return false
+			console.error(`ATable: ${action} is for tree tables; this table added nothing.`)
+			return true
+		}
+
+		/**
+		 * Add a row as a tree row's last child, after every row under it, and expand the row so the new one shows.
+		 * Its indent follows the tree's: its siblings', or the row's own plus the step between the row and its parent;
+		 * a first child of a top-level row gets none.
+		 * @param rowIndex - The index of the row to add a child to
+		 * @param rowData - Optional partial row data to initialize the new row with; it wins over the parent and indent
+		 * @returns The index of the new row, or -1 if the index was invalid or the table isn't a tree (with a console
+		 * error)
+		 */
+		const addChildRow = (rowIndex: number, rowData?: Partial<TableRow>): number => {
+			if (offTree('addChildRow') || rowIndex < 0 || rowIndex >= rows.value.length) return -1
+			const indent = childIndent(rowIndex)
+			const newIndex = addRow(
+				{ parent: rowIndex, ...(indent === undefined ? {} : { indent }), ...rowData },
+				afterRowsUnder(rowIndex)
+			)
+			rowExpandStates.value[rowIndex] = { ...rowExpandStates.value[rowIndex], childrenOpen: true }
+			return newIndex
+		}
+
+		/**
+		 * Add a row in a tree row's own group, after the row and every row under it, with the row's indent.
+		 * @param rowIndex - The index of the row to add a sibling to
+		 * @param rowData - Optional partial row data to initialize the new row with; it wins over the parent and indent
+		 * @returns The index of the new row, or -1 if the index was invalid or the table isn't a tree (with a console
+		 * error)
+		 */
+		const addSiblingRow = (rowIndex: number, rowData?: Partial<TableRow>): number => {
+			if (offTree('addSiblingRow') || rowIndex < 0 || rowIndex >= rows.value.length) return -1
+			const { parent, indent } = rows.value[rowIndex]
+			return addRow(
+				{
+					...(typeof parent === 'number' ? { parent } : {}),
+					...(indent === undefined ? {} : { indent }),
+					...rowData,
+				},
+				afterRowsUnder(rowIndex)
+			)
+		}
+
 		/**
 		 * Duplicate a row in the table.
+		 *
+		 * The copy goes under the same parent, right after the original, or on a tree table after the original and
+		 * every row under it; the original's children stay with it.
 		 * @param rowIndex - The index of the row to duplicate
 		 * @returns The index of the new duplicated row, or -1 if the index was invalid
 		 */
@@ -935,9 +1140,9 @@ export const createTableStore = (initData: {
 			const originalRow = rows.value[rowIndex]
 			const duplicatedRow: TableRow = JSON.parse(JSON.stringify(originalRow))
 
-			// Insert the duplicated row after the original
-			const newIndex = rowIndex + 1
+			const newIndex = isTreeView.value ? afterRowsUnder(rowIndex) : rowIndex + 1
 			rows.value.splice(newIndex, 0, duplicatedRow)
+			reindexAfterInsert(newIndex)
 
 			return newIndex
 		}
@@ -966,6 +1171,8 @@ export const createTableStore = (initData: {
 
 		/**
 		 * Move a row from one position to another.
+		 *
+		 * On a tree table, every row keeps its parent, the moved row included.
 		 * @param fromIndex - The current index of the row to move
 		 * @param toIndex - The target index to move the row to
 		 * @returns true if the move was successful, false otherwise
@@ -982,59 +1189,16 @@ export const createTableStore = (initData: {
 				return false
 			}
 
-			// Remove the row from its current position
 			const [movedRow] = rows.value.splice(fromIndex, 1)
-
-			// Insert at the new position
 			rows.value.splice(toIndex, 0, movedRow)
 
-			// Update row modification and expand state indices
-			const newModifications: Record<number, boolean> = {}
-			const newExpandStates: Record<number, { childrenOpen?: boolean; expanded?: boolean }> = {}
-
-			for (const [key, value] of Object.entries(rowModifications.value)) {
-				const idx = parseInt(key)
-				let newIdx = idx
-
-				if (idx === fromIndex) {
-					// The moved row
-					newIdx = toIndex
-				} else if (fromIndex < toIndex) {
-					// Moving down: rows between fromIndex and toIndex shift up
-					if (idx > fromIndex && idx <= toIndex) {
-						newIdx = idx - 1
-					}
-				} else {
-					// Moving up: rows between toIndex and fromIndex shift down
-					if (idx >= toIndex && idx < fromIndex) {
-						newIdx = idx + 1
-					}
-				}
-
-				newModifications[newIdx] = value
-			}
-
-			for (const [key, value] of Object.entries(rowExpandStates.value)) {
-				const idx = parseInt(key)
-				let newIdx = idx
-
-				if (idx === fromIndex) {
-					newIdx = toIndex
-				} else if (fromIndex < toIndex) {
-					if (idx > fromIndex && idx <= toIndex) {
-						newIdx = idx - 1
-					}
-				} else {
-					if (idx >= toIndex && idx < fromIndex) {
-						newIdx = idx + 1
-					}
-				}
-
-				newExpandStates[newIdx] = value
-			}
-
-			rowModifications.value = newModifications
-			rowExpandStates.value = newExpandStates
+			reindexRows(oldIndex => {
+				if (oldIndex === fromIndex) return toIndex
+				// Moving down: rows between shift up. Moving up: rows between shift down.
+				if (fromIndex < toIndex && oldIndex > fromIndex && oldIndex <= toIndex) return oldIndex - 1
+				if (fromIndex > toIndex && oldIndex >= toIndex && oldIndex < fromIndex) return oldIndex + 1
+				return oldIndex
+			})
 
 			return true
 		}
@@ -1044,20 +1208,29 @@ export const createTableStore = (initData: {
 		 *
 		 * A row action that places a row (insert, add, move) has to work in the order the rows are
 		 * shown, and a sort would carry the row straight off to wherever it sorts. So the shown
-		 * order is kept and the sort lifted: the rows stay where they are on screen. Rows a filter
-		 * hides keep their places; the shown rows are reordered among the places they hold.
+		 * order is kept and the sort lifted: the rows stay where they are on screen. On a list, rows a
+		 * filter hides keep their places and the shown rows are reordered among the places they hold; on a
+		 * tree, the hidden rows are ordered with the rest, so each stays under its parent.
 		 *
-		 * Tree and Gantt tables are left as they are: tree rows name their parent, and Gantt arrows
-		 * their bars, by the rows' places, so renumbering the rows would break them.
+		 * What points at rows by their places follows them: a tree row's `parent`, and the bars a
+		 * Gantt arrow joins, whose ids carry their row's index.
 		 * @param rowIndex - A row's index before the reorder
-		 * @returns That row's index after it (the same index when no sort is active, or on a tree or
-		 * Gantt table)
+		 * @returns That row's index after it (the same index when no sort is active)
 		 */
 		const applySortOrder = (rowIndex: number): number => {
-			if (keepsRowOrder.value) return rowIndex
 			if (sortState.value.column === null || !sortState.value.direction) return rowIndex
 
-			const shownOrder = filteredRows.value.map(row => row.originalIndex)
+			// On a tree, every row is ordered the way the sort orders the tree, the rows a filter hides too: each
+			// under its parent, siblings sorted. Reordering only the shown rows among their places would leave a
+			// hidden row where it was while the rows around it move, so it would read as another parent's row.
+			const compare = sortCompare.value
+			const shownOrder =
+				isTreeView.value && compare
+					? sortTree(
+							rows.value.map((row, originalIndex) => ({ ...row, originalIndex })),
+							compare
+						).map(row => row.originalIndex)
+					: filteredRows.value.map(row => row.originalIndex)
 			const slots = shownOrder.toSorted((a, b) => a - b)
 			// newIndexOf[old] = new: the nth shown row takes the nth of the places the shown rows hold.
 			const newIndexOf = rows.value.map((_, i) => i)
@@ -1066,12 +1239,21 @@ export const createTableStore = (initData: {
 			const reordered: TableRow[] = [...rows.value]
 			newIndexOf.forEach((newIndex, oldIndex) => (reordered[newIndex] = rows.value[oldIndex]))
 
-			const remap = <T>(byIndex: Record<number, T>) =>
-				Object.fromEntries(Object.entries(byIndex).map(([key, value]) => [newIndexOf[Number(key)] ?? key, value]))
+			// An arrow names its bars by id, and a bar's id carries its row's index.
+			const renumberBar = (barId: string) => {
+				const bar = parseGanttBarId(barId)
+				return bar ? ganttBarId(newIndexOf[bar.rowIndex] ?? bar.rowIndex, bar.colIndex) : barId
+			}
+			connectionPaths.value = connectionPaths.value.map(connection => {
+				const from = { ...connection.from, barId: renumberBar(connection.from.barId) }
+				const to = { ...connection.to, barId: renumberBar(connection.to.barId) }
+				if (from.barId === connection.from.barId && to.barId === connection.to.barId) return connection
+				const connectionId = connectionPathId(ganttHandleId(from.barId, from.side), ganttHandleId(to.barId, to.side))
+				return { ...connection, id: connectionId, from, to }
+			})
 
 			rows.value = reordered
-			rowModifications.value = remap(rowModifications.value)
-			rowExpandStates.value = remap(rowExpandStates.value)
+			reindexRows(oldIndex => newIndexOf[oldIndex] ?? oldIndex)
 			sortState.value = { column: null, direction: null }
 
 			return newIndexOf[rowIndex] ?? rowIndex
@@ -1080,15 +1262,8 @@ export const createTableStore = (initData: {
 		/**
 		 * The index of the row shown next to a row, above (`-1`) or below (`1`) it, after any filter
 		 * and sort; `-1` when the row is shown first (or last) or isn't shown.
-		 *
-		 * On a tree or Gantt table it is the next row in the rows' own order instead, as the rows
-		 * there are never reordered to match a sort (see `applySortOrder`).
 		 */
 		const shownNeighbour = (rowIndex: number, step: -1 | 1): number => {
-			if (keepsRowOrder.value) {
-				const next = rowIndex + step
-				return next >= 0 && next < rows.value.length ? next : -1
-			}
 			const shown = filteredRows.value
 			const position = shown.findIndex(row => row.originalIndex === rowIndex)
 			if (position < 0) return -1
@@ -1112,6 +1287,7 @@ export const createTableStore = (initData: {
 
 			// getters
 			columnCount,
+			hasRowActions,
 			filteredRows,
 			hasPinnedColumns,
 			isGanttView,
@@ -1124,7 +1300,9 @@ export const createTableStore = (initData: {
 			linkResolver,
 
 			// actions
+			addChildRow,
 			addRow,
+			addSiblingRow,
 			applySortOrder,
 			clearFilter,
 			closeModal,

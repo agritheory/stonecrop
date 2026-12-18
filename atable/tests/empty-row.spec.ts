@@ -67,8 +67,8 @@ describe('ATable empty-state row', { tags: ['component'] }, () => {
 		[{ view: 'list' }, 3],
 		[{ view: 'uncounted' }, 2],
 		[{ view: 'list-expansion' }, 3],
-		[{ view: 'list', rowActions: { enabled: true } }, 4],
-		[{ view: 'uncounted', rowActions: { enabled: true } }, 3],
+		[{ view: 'list', rowActions: { enabled: true, actions: { delete: true } } }, 4],
+		[{ view: 'uncounted', rowActions: { enabled: true, actions: { delete: true } } }, 3],
 	] as [TableConfig, number][])('spans the full table width for %o', (tableConfig, colspan) => {
 		const wrapper = mountTable([], tableConfig)
 		expect(wrapper.find('.atable-empty-row td').attributes('colspan')).toBe(String(colspan))
@@ -77,8 +77,8 @@ describe('ATable empty-state row', { tags: ['component'] }, () => {
 	it.each([
 		[{}, 2],
 		[{ view: 'list' }, 3],
-		[{ view: 'list', rowActions: { enabled: true } }, 4],
-		[{ view: 'uncounted', rowActions: { enabled: true } }, 3],
+		[{ view: 'list', rowActions: { enabled: true, actions: { delete: true } } }, 4],
+		[{ view: 'uncounted', rowActions: { enabled: true, actions: { delete: true } } }, 3],
 	] as [TableConfig, number][])('spans as many columns as the footer for %o', (tableConfig, colspan) => {
 		const wrapper = mountTable([], tableConfig)
 

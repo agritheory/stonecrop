@@ -66,6 +66,7 @@
 import { useDraggable, useElementBounding } from '@vueuse/core'
 import { ref, computed, onMounted, onUnmounted, useTemplateRef, type StyleValue } from 'vue'
 
+import { ganttBarId, ganttHandleId } from '../stores/table'
 import type { ConnectionPath, TableStore } from '../types'
 
 const {
@@ -96,7 +97,7 @@ const emit = defineEmits<{
 
 // Core refs and state
 const barColor = ref(color.length >= 6 ? color : '#cccccc')
-const barId = `gantt-bar-row-${rowIndex}-col-${colIndex}`
+const barId = ganttBarId(rowIndex, colIndex)
 
 // Template refs
 const containerRef = useTemplateRef<HTMLDivElement>('container')
@@ -324,7 +325,7 @@ function registerGanttComponents() {
 	// Only register connection handles if dependency graph is enabled
 	if (store.isDependencyGraphEnabled) {
 		store.registerConnectionHandle({
-			id: `${barId}-connection-left`,
+			id: ganttHandleId(barId, 'left'),
 			rowIndex,
 			colIndex,
 			side: 'left',
@@ -334,7 +335,7 @@ function registerGanttComponents() {
 		})
 
 		store.registerConnectionHandle({
-			id: `${barId}-connection-right`,
+			id: ganttHandleId(barId, 'right'),
 			rowIndex,
 			colIndex,
 			side: 'right',
@@ -349,8 +350,8 @@ function unregisterGanttComponents() {
 	store.unregisterGanttBar(barId)
 	// Only unregister connection handles if dependency graph is enabled
 	if (store.isDependencyGraphEnabled) {
-		store.unregisterConnectionHandle(`${barId}-connection-left`)
-		store.unregisterConnectionHandle(`${barId}-connection-right`)
+		store.unregisterConnectionHandle(ganttHandleId(barId, 'left'))
+		store.unregisterConnectionHandle(ganttHandleId(barId, 'right'))
 	}
 }
 
@@ -417,11 +418,11 @@ function handleConnectionDrop(upEvent: MouseEvent, sourceSide: 'left' | 'right')
 			const targetRowIndex = parseInt(targetBar.getAttribute('data-rowindex') || '0')
 			const targetColIndex = parseInt(targetBar.getAttribute('data-colindex') || '0')
 			const targetSide = targetHandle.classList.contains('left-connection-handle') ? 'left' : 'right'
-			const targetBarId = `gantt-bar-row-${targetRowIndex}-col-${targetColIndex}`
+			const targetBarId = ganttBarId(targetRowIndex, targetColIndex)
 
 			const connection = store.createConnection(
-				`${barId}-connection-${sourceSide}`,
-				`${targetBarId}-connection-${targetSide}`
+				ganttHandleId(barId, sourceSide),
+				ganttHandleId(targetBarId, targetSide)
 			)
 
 			if (connection) {

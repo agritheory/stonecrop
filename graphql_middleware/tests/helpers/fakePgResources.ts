@@ -9,10 +9,14 @@ import { constant } from 'postgraphile/grafast'
  * execution will fail if a test actually issues SQL, but plan-structure assertions
  * only need the executor to exist at schema-build time.
  */
-export const fakeExecutor = new PgExecutor({
-	name: 'test',
-	context: () => constant({ pgSettings: {}, withPgClient: async (_: unknown, cb: any) => cb({}) } as any),
-})
+export function makeFakeExecutor(name: string): PgExecutor {
+	return new PgExecutor({
+		name,
+		context: () => constant({ pgSettings: {}, withPgClient: async (_: unknown, cb: any) => cb({}) } as any),
+	})
+}
+
+export const fakeExecutor = makeFakeExecutor('test')
 
 /**
  * Injects `fakeExecutor` into `build.input.pgRegistry.pgExecutors` via the `build`

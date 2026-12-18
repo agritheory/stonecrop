@@ -129,6 +129,8 @@ emits: {
   row:add: [event: RowAddEvent]
   row:delete: [event: RowDeleteEvent]
   row:duplicate: [event: RowDuplicateEvent]
+  row:add-child: [event: RowInsertEvent]
+  row:add-sibling: [event: RowInsertEvent]
   row:insert-above: [event: RowInsertEvent]
   row:insert-below: [event: RowInsertEvent]
   row:move: [event: RowMoveEvent]
@@ -151,6 +153,8 @@ exposed: {
   getConnectionsForBar: (barId: string) => { id: string; from: { barId: string; side: "left" \| "right"; }; to: { barId: string; side: "left" \| "right"; }; style?: { color?: string \| undefined; width?: number \| undefined; } \| undefined; label?: string \| undefined; }[]
   getHandlesForBar: (barId: string) => { id: string; rowIndex: number; colIndex: number; side: "left" \| "right"; position: { x: number; y: number; }; visible: boolean; barId: string; }[]
   addRow: (rowData?: Partial<TableRow> \| undefined, position?: number \| "start" \| "end") => number
+  addChildRow: (rowIndex: number, rowData?: Partial<TableRow> \| undefined) => number
+  addSiblingRow: (rowIndex: number, rowData?: Partial<TableRow> \| undefined) => number
   deleteRow: (rowIndex: number) => TableRow \| null
   duplicateRow: (rowIndex: number) => number
   insertRowAbove: (rowIndex: number, rowData?: Partial<TableRow> \| undefined) => number

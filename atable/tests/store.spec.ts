@@ -122,6 +122,7 @@ describe('table store', { tags: ['component'] }, () => {
 	describe('row operations', () => {
 		it('should toggle row expansion in tree view', () => {
 			store.config.view = 'tree'
+			store.rows[1].parent = 0 // Row 0 needs a row under it to open or close
 			const originalState = store.display[0].childrenOpen
 			store.toggleRowExpand(0)
 			expect(store.display[0].childrenOpen).toBe(!originalState)
@@ -156,7 +157,7 @@ describe('table store', { tags: ['component'] }, () => {
 			expect(store.getRowExpandSymbol(0)).toBe('')
 
 			store.config.view = 'tree'
-			store.display[0].isRoot = true
+			store.rows[1].parent = 0
 			expect(store.getRowExpandSymbol(0)).toMatch(/[►▼]/)
 		})
 	})

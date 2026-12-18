@@ -1,5 +1,116 @@
 # Change Log - @stonecrop/desktop
 
+## 0.66.0
+
+### Patch Changes
+
+- @stonecrop/aform@0.66.0
+  - @stonecrop/stonecrop@0.66.0
+  - @stonecrop/schema@0.66.0
+  - @stonecrop/themes@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.12
+  - @stonecrop/stonecrop@0.65.12
+  - @stonecrop/schema@0.65.12
+  - @stonecrop/themes@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.11
+  - @stonecrop/stonecrop@0.65.11
+  - @stonecrop/schema@0.65.11
+  - @stonecrop/themes@0.65.11
+
+## 0.65.10
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.10
+  - @stonecrop/stonecrop@0.65.10
+  - @stonecrop/schema@0.65.10
+  - @stonecrop/themes@0.65.10
+
+## 0.65.9
+
+### Patch Changes
+
+- Updated dependencies [921db1b]
+  - @stonecrop/aform@0.65.9
+  - @stonecrop/stonecrop@0.65.9
+  - @stonecrop/schema@0.65.9
+  - @stonecrop/themes@0.65.9
+
+## 0.65.8
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.8
+  - @stonecrop/stonecrop@0.65.8
+  - @stonecrop/schema@0.65.8
+  - @stonecrop/themes@0.65.8
+
+## 0.65.7
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.7
+  - @stonecrop/stonecrop@0.65.7
+  - @stonecrop/schema@0.65.7
+  - @stonecrop/themes@0.65.7
+
+## 0.65.6
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.6
+  - @stonecrop/stonecrop@0.65.6
+  - @stonecrop/schema@0.65.6
+  - @stonecrop/themes@0.65.6
+
+## 0.65.5
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.5
+  - @stonecrop/stonecrop@0.65.5
+  - @stonecrop/schema@0.65.5
+  - @stonecrop/themes@0.65.5
+
+## 0.65.4
+
+### Patch Changes
+
+- bfbddaf: Bundles and source maps are rebuilt with Rolldown 1.3, which generates slightly different code; behaviour is unchanged.
+- Updated dependencies [bfbddaf]
+  - @stonecrop/aform@0.65.4
+  - @stonecrop/schema@0.65.4
+  - @stonecrop/stonecrop@0.65.4
+  - @stonecrop/themes@0.65.4
+
+## 0.65.3
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.3
+  - @stonecrop/stonecrop@0.65.3
+  - @stonecrop/schema@0.65.3
+  - @stonecrop/themes@0.65.3
+
+## 0.65.2
+
+### Patch Changes
+
+- @stonecrop/aform@0.65.2
+  - @stonecrop/stonecrop@0.65.2
+  - @stonecrop/schema@0.65.2
+  - @stonecrop/themes@0.65.2
+
 ## 0.65.1
 
 ### Patch Changes
