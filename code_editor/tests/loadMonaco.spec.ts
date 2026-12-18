@@ -46,6 +46,30 @@ describe('loadMonaco', { tags: ['unit'] }, () => {
 		expect(worker.label).toBe('scss')
 	})
 
+	it('downloads the worker list again after a failed download', async () => {
+		// A fresh module graph whose worker list fails to download once, as on a dropped connection.
+		vi.resetModules()
+		let failuresLeft = 1
+		vi.doMock('../src/monaco/workers', async importOriginal => {
+			if (failuresLeft > 0) {
+				failuresLeft--
+				throw new Error('Failed to fetch dynamically imported module')
+			}
+			return importOriginal()
+		})
+		try {
+			const { loadMonaco: loadMonacoAfresh } = await import('../src/monaco/loadMonaco')
+			await loadMonacoAfresh()
+			const worker = self.MonacoEnvironment!.getWorker!('workerMain.js', 'json') as unknown as Promise<{
+				worker: string
+			}>
+			expect(failuresLeft).toBe(0)
+			expect((await worker).worker).toBe('json')
+		} finally {
+			vi.doUnmock('../src/monaco/workers')
+		}
+	})
+
 	it("keeps an app's own getWorker", async () => {
 		const getWorker = vi.fn()
 		self.MonacoEnvironment = { getWorker }
