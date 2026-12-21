@@ -72,33 +72,37 @@ describe('row actions on a Gantt table', { tags: ['component'] }, () => {
 	const c = ['Widget C', barC]
 	const blank = ['', 'no bar']
 
-	// Each action on Widget B, with an arrow from Widget A to Widget C and where it ends up.
-	const cases: [RowActionType, string[][], [number, number]][] = [
-		['moveDown', [a, c, b], [0, 1]],
-		['moveUp', [b, a, c], [1, 2]],
-		['insertAbove', [a, blank, b, c], [0, 3]],
-		['insertBelow', [a, b, blank, c], [0, 3]],
-		['add', [a, b, blank, c], [0, 3]],
-		['duplicate', [a, b, b, c], [0, 3]],
-		['delete', [a, c], [0, 1]],
+	// Each action and the row it is taken on, with an arrow from Widget A to Widget C and where it ends up. Insert Below
+	// and Add go on Widget A: on Widget B they only move Widget C into a new cell, so no cell is handed another row's bar.
+	const cases: [RowActionType, string, string[][], [number, number]][] = [
+		['moveDown', 'Widget B', [a, c, b], [0, 1]],
+		['moveUp', 'Widget B', [b, a, c], [1, 2]],
+		['insertAbove', 'Widget B', [a, blank, b, c], [0, 3]],
+		['insertBelow', 'Widget A', [a, blank, b, c], [0, 3]],
+		['add', 'Widget A', [a, blank, b, c], [0, 3]],
+		['duplicate', 'Widget B', [a, b, b, c], [0, 3]],
+		['delete', 'Widget B', [a, c], [0, 1]],
 	]
 
-	it.each(cases)('%s leaves every row its own bar, and the arrow on its bars', async (action, rows, [from, to]) => {
-		const wrapper = mountTable()
-		wrapper.vm.store.connectionPaths = [arrow(0, 2)]
-		await nextTick()
-		expect(drawn(wrapper)).toEqual([a, b, c])
+	it.each(cases)(
+		'%s on %s leaves every row its own bar, and the arrow on its bars',
+		async (action, item, rows, [from, to]) => {
+			const wrapper = mountTable()
+			wrapper.vm.store.connectionPaths = [arrow(0, 2)]
+			await nextTick()
+			expect(drawn(wrapper)).toEqual([a, b, c])
 
-		await act(wrapper, 'Widget B', action)
+			await act(wrapper, item, action)
 
-		expect(drawn(wrapper)).toEqual(rows)
-		expect(wrapper.vm.store.connectionPaths).toEqual([arrow(from, to)])
-		expect(wrapper.findAll('.connection-path')).toHaveLength(1)
-		expect(wrapper.emitted('connection:event')).toEqual([
-			[{ type: 'delete', connection: arrow(0, 2) }],
-			[{ type: 'create', connection: arrow(from, to) }],
-		])
-	})
+			expect(drawn(wrapper)).toEqual(rows)
+			expect(wrapper.vm.store.connectionPaths).toEqual([arrow(from, to)])
+			expect(wrapper.findAll('.connection-path')).toHaveLength(1)
+			expect(wrapper.emitted('connection:event')).toEqual([
+				[{ type: 'delete', connection: arrow(0, 2) }],
+				[{ type: 'create', connection: arrow(from, to) }],
+			])
+		}
+	)
 
 	it('reports the bars and colours the rows now have to the store', async () => {
 		const wrapper = mountTable()
@@ -150,9 +154,9 @@ describe('row actions on a Gantt table', { tags: ['component'] }, () => {
 			{ view: 'tree-gantt', defaultTreeExpansion: 'leaf' }
 		)
 
-		await act(wrapper, 'Widget B', 'moveDown')
+		await act(wrapper, 'Widget B', 'delete')
 
-		expect(drawn(wrapper)).toEqual([a, c, b])
+		expect(drawn(wrapper)).toEqual([a, c])
 	})
 
 	it('redraws the bars when the app replaces the rows', async () => {
