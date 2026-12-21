@@ -1,5 +1,14 @@
 # Change Log - @stonecrop/atable
 
+## 0.66.7
+
+### Patch Changes
+
+- 7941b6c: On a Gantt table, each row keeps its own bar when a row is moved, added, inserted, duplicated or deleted, or when the app changes the rows.
+- @stonecrop/schema@0.66.7
+  - @stonecrop/themes@0.66.7
+  - @stonecrop/utilities@0.66.7
+
 ## 0.66.6
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/nuxt",
-	"version": "0.66.6",
+	"version": "0.66.7",
 	"description": "Nuxt module for Stonecrop",
 	"keywords": [
 		"nuxt",
