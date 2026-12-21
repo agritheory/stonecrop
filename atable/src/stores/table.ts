@@ -617,7 +617,11 @@ export const createTableStore = (initData: {
 		 */
 		const matchKeys = (newRows: TableRow[]): string[] => {
 			const held = rows.value.map((row, index) => ({ row: toRaw(row), key: keyAt(index), identity: identityOf(row) }))
-			const byIdentity = new Map(held.flatMap(({ identity, key }) => (identity === undefined ? [] : [[identity, key]])))
+			// The first row held with an identity keeps it; a later row sharing it was taken as a new row.
+			const byIdentity = new Map<string, string>()
+			for (const { identity, key } of held) {
+				if (identity !== undefined && !byIdentity.has(identity)) byIdentity.set(identity, key)
+			}
 			const byObject = new Map(held.map(({ row, key }) => [row, key]))
 			const keysWithoutIdentity = held.filter(({ identity }) => identity === undefined).map(({ key }) => key)
 			const taken = new Set<string>()

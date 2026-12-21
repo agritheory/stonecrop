@@ -138,6 +138,40 @@ describe('rows the app hands back keep their state', { tags: ['component'] }, ()
 			expect(store.rows.map(row => row.name)).toEqual(['first', 'second', 'third', 'second again'])
 			expect(openPanels(store)).toEqual(['first'])
 		})
+
+		it('keeps the first of two rows sharing one identity its open panel each time the rows come back', () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {})
+			const store = makeStore(saved, 'id')
+			store.updateRows([...copies(saved), { id: '2', name: 'second again' }])
+			store.toggleRowExpand(indexOf(store, 'second'))
+
+			store.updateRows(copies(store.rows))
+			store.updateRows(copies(store.rows))
+
+			expect(openPanels(store)).toEqual(['second'])
+		})
+
+		it('closes the second of two rows sharing one identity its open panel, rather than move it to the first', () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {})
+			const store = makeStore(saved, 'id')
+			store.updateRows([...copies(saved), { id: '2', name: 'second again' }])
+			store.toggleRowExpand(indexOf(store, 'second again'))
+
+			store.updateRows(copies(store.rows))
+
+			expect(openPanels(store)).toEqual([])
+		})
+
+		it('closes a picker open on the second of two rows sharing one identity, rather than move it to the first', () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {})
+			const store = makeStore(saved, 'id')
+			store.updateRows([...copies(saved), { id: '2', name: 'second again' }])
+			openPicker(store, 'second again')
+
+			store.updateRows(copies(store.rows))
+
+			expect(store.modal.visible).toBe(false)
+		})
 	})
 
 	describe('with no identity field', () => {
