@@ -202,6 +202,7 @@ import { ADateSelection } from '@stonecrop/aform'
 | defaultSeconds | `number \| undefined` | no | `0` |  |
 | defaultMeridiem | `string \| undefined` | no | `"AM"` |  |
 | useSeconds | `boolean \| undefined` | no | `true` |  |
+| label | `string \| undefined` | no |  | The field's label. It isn't shown: a screen reader hears it with each box of the times. |
 
 **Events:**
 
@@ -261,6 +262,7 @@ import { ADateTimeInput } from '@stonecrop/aform'
 | defaultMeridiem | `string \| undefined` | no | `"AM"` |  |
 | useSeconds | `boolean \| undefined` | no | `true` |  |
 | label | `string \| undefined` | no |  | The field's label, shown when the widget is a form field |
+| ariaLabel | `string \| undefined` | no |  | Names the boxes for a screen reader in place of `label`, without showing it, as `aria-label` |
 | mode | `string \| undefined` | no | `"edit"` |  |
 | uuid | `string \| undefined` | no |  | Ties the label to the hours input |
 | modelValue | `string \| null \| undefined` | no |  |  |

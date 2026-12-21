@@ -99,7 +99,7 @@
 				<template #default>
 					<component
 						:is="store.modal.component"
-						:key="`${store.modal.rowIndex}:${store.modal.colIndex}`"
+						:key="pickerOpening"
 						:col-index="store.modal.colIndex"
 						:row-index="store.modal.rowIndex"
 						:store="store"
@@ -118,7 +118,7 @@
 
 <script setup lang="ts">
 import { vOnClickOutside } from '@vueuse/components'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import ACell from './ACell.vue'
 import AGanttConnection from './AGanttConnection.vue'
@@ -181,6 +181,8 @@ const emit = defineEmits<{
 	'row:click': [event: RowClickEvent]
 	'row:delete': [event: RowDeleteEvent]
 	'row:duplicate': [event: RowDuplicateEvent]
+	'row:add-child': [event: RowInsertEvent]
+	'row:add-sibling': [event: RowInsertEvent]
 	'row:insert-above': [event: RowInsertEvent]
 	'row:insert-below': [event: RowInsertEvent]
 	'row:move': [event: RowMoveEvent]
@@ -201,6 +203,17 @@ const store: TableStore = createTableStore({
 	config,
 	linkResolver: linkResolver ?? injectedLinkResolver,
 })
+
+// A picker is built each time one is opened and kept while it stays open on its row, through a renumber and a second
+// click on its cell, so what it holds stays with its row.
+const pickerOpening = ref(0)
+watch(
+	() => store.modal,
+	(opened, before) => {
+		const sameCell = before?.visible && before.rowIndex === opened.rowIndex && before.colIndex === opened.colIndex
+		if (!sameCell) pickerOpening.value++
+	}
+)
 
 const pagination = useTablePagination({
 	rows: () => store.filteredRows,
@@ -226,6 +239,26 @@ const {
 	firstPageFailed,
 	retry: paginationRetry,
 } = pagination
+
+// A row's cell can be redrawn, or moved, with or without its row number changing, so the open picker is placed again
+// whenever the rows shown change: below its own row's cell, with that cell's current bounds. Only this table's own rows
+// are searched, as a row's panel can hold another table. A picker whose row isn't drawn stays where it was, and so does
+// one whose row is hidden under a collapsed row, as its cell then measures zero.
+watch(
+	visibleRows,
+	() => {
+		const { visible, rowIndex, colIndex } = store.modal
+		if (!visible || rowIndex === undefined) return
+		const cell = tableRef.value?.querySelector<HTMLTableCellElement>(
+			`:scope > tbody > tr > td[data-rowindex="${rowIndex}"][data-colindex="${colIndex}"]`
+		)
+		if (!cell) return
+		const { left, bottom, width, height } = cell.getBoundingClientRect()
+		store.modal.cell = cell
+		if (height) Object.assign(store.modal, { left, bottom, width, height })
+	},
+	{ flush: 'post' }
+)
 
 // Loading belongs to ATableLoading and a failed first page to the footer; the empty row speaks only
 // once a read has answered with nothing to show.
@@ -525,7 +558,15 @@ const addFirstRow = () => {
 
 // Actions that place a row: on a sorted table they act in the order shown, so the shown order
 // becomes the rows' own order first (#601), on tree and Gantt tables too (#620).
-const placingActions = new Set<RowActionType>(['add', 'insertAbove', 'insertBelow', 'moveUp', 'moveDown'])
+const placingActions = new Set<RowActionType>([
+	'add',
+	'addChild',
+	'addSibling',
+	'insertAbove',
+	'insertBelow',
+	'moveUp',
+	'moveDown',
+])
 
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
 	// Move Up/Down with no row shown next to it in that direction moves nothing: leave the rows and
@@ -565,6 +606,18 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 				rows.value = [...store.rows]
 				emit('row:duplicate', { sourceIndex: rowIndex, newIndex, row: newRow })
 			}
+			break
+		}
+		case 'addChild': {
+			const newIndex = store.addChildRow(rowIndex)
+			rows.value = [...store.rows]
+			emit('row:add-child', { targetIndex: rowIndex, newIndex, row: store.rows[newIndex] })
+			break
+		}
+		case 'addSibling': {
+			const newIndex = store.addSiblingRow(rowIndex)
+			rows.value = [...store.rows]
+			emit('row:add-sibling', { targetIndex: rowIndex, newIndex, row: store.rows[newIndex] })
 			break
 		}
 		case 'insertAbove': {
@@ -631,6 +684,8 @@ defineExpose({
 	getHandlesForBar: store.getHandlesForBar,
 	// Row action methods
 	addRow: store.addRow,
+	addChildRow: store.addChildRow,
+	addSiblingRow: store.addSiblingRow,
 	deleteRow: store.deleteRow,
 	duplicateRow: store.duplicateRow,
 	insertRowAbove: store.insertRowAbove,

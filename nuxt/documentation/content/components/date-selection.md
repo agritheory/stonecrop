@@ -112,6 +112,7 @@ rows:
   - ['`defaultSeconds`', '`number`', '`0`', 'Initial seconds value passed to the `ADateTimeInput` segment(s).']
   - ['`defaultMeridiem`', '`string`', "`'AM'`", 'Initial AM/PM value passed to the `ADateTimeInput` segment(s).']
   - ['`useSeconds`', '`boolean`', '`true`', 'Whether the `ADateTimeInput` segment(s) render a seconds field.']
+  - ['`label`', '`string`', '—', 'The field''s label. It is not shown: it names the boxes of the time segment(s) for a screen reader.']
 ---
 ::
 
@@ -129,6 +130,6 @@ rows:
 
 ## Accessibility
 
-The composed `ADatePicker` is one <kbd>Tab</kbd> stop and takes the keys described on the [Date Picker](/components/date-picker#accessibility) page. The composed `ADateTimeInput` segment(s) support the same numeric-input, arrow-key increment/decrement, and Enter-to-confirm behavior described on the [Date Time](/components/date-time) page. `ADateSelection` does not accept a `label` prop or expose an `id`/`for` pairing of its own, so an accessible name for the group must be supplied by the surrounding context.
+The composed `ADatePicker` is one <kbd>Tab</kbd> stop and takes the keys described on the [Date Picker](/components/date-picker#accessibility) page. The composed `ADateTimeInput` segment(s) support the same numeric-input, arrow-key increment/decrement, and Enter-to-confirm behavior described on the [Date Time](/components/date-time) page. Given a `label`, a screen reader names each box of the time with it, as "Scheduled For hours". With both a start and an end time, each box also says which it belongs to, as "Lead Time start time hours" and "Lead Time end time hours", or "Start time hours" without a label. `ADateSelection` doesn't show the label or expose an `id`/`for` pairing of its own, so a visible label, and an accessible name for the group, must be supplied by the surrounding context.
 
 Source: [`aform/src/components/form/ADateSelection.vue`](https://github.com/agritheory/stonecrop/blob/development/aform/src/components/form/ADateSelection.vue)

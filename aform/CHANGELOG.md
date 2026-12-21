@@ -1,5 +1,94 @@
 # Change Log - @stonecrop/aform
 
+## 0.66.6
+
+### Patch Changes
+
+- @stonecrop/atable@0.66.6
+  - @stonecrop/schema@0.66.6
+  - @stonecrop/themes@0.66.6
+  - @stonecrop/utilities@0.66.6
+
+## 0.66.5
+
+### Patch Changes
+
+- Updated dependencies [e341a60]
+  - @stonecrop/atable@0.66.5
+  - @stonecrop/schema@0.66.5
+  - @stonecrop/themes@0.66.5
+  - @stonecrop/utilities@0.66.5
+
+## 0.66.4
+
+### Patch Changes
+
+- 2831b4c: A screen reader names each box of a Duration field's start and end times with the field's label and which time it is, as "Lead Time start time hours" in place of "Hours", through a new `label` on `ADateSelection` and `aria-label` on `ADateTimeInput`.
+- @stonecrop/atable@0.66.4
+  - @stonecrop/schema@0.66.4
+  - @stonecrop/themes@0.66.4
+  - @stonecrop/utilities@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- Updated dependencies [7e125da]
+  - @stonecrop/atable@0.66.3
+  - @stonecrop/schema@0.66.3
+  - @stonecrop/themes@0.66.3
+  - @stonecrop/utilities@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @stonecrop/atable@0.66.2
+  - @stonecrop/schema@0.66.2
+  - @stonecrop/themes@0.66.2
+  - @stonecrop/utilities@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- Updated dependencies [800e0f9]
+  - @stonecrop/atable@0.66.1
+  - @stonecrop/schema@0.66.1
+  - @stonecrop/themes@0.66.1
+  - @stonecrop/utilities@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- Updated dependencies [857e344]
+  - @stonecrop/atable@0.66.0
+  - @stonecrop/schema@0.66.0
+  - @stonecrop/themes@0.66.0
+  - @stonecrop/utilities@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- Updated dependencies [3077815]
+  - @stonecrop/atable@0.65.12
+  - @stonecrop/schema@0.65.12
+  - @stonecrop/themes@0.65.12
+  - @stonecrop/utilities@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- Updated dependencies [7735d2f]
+- Updated dependencies [7735d2f]
+  - @stonecrop/atable@0.65.11
+  - @stonecrop/schema@0.65.11
+  - @stonecrop/themes@0.65.11
+  - @stonecrop/utilities@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes

@@ -1,5 +1,177 @@
 # Change Log - @stonecrop/nuxt
 
+## 0.66.6
+
+### Patch Changes
+
+- Updated dependencies [db31aa5]
+  - @stonecrop/code-editor@0.66.6
+  - @stonecrop/aform@0.66.6
+  - @stonecrop/atable@0.66.6
+  - @stonecrop/block-editor@0.66.6
+  - @stonecrop/casl-middleware@0.66.6
+  - @stonecrop/desktop@0.66.6
+  - @stonecrop/graphql-client@0.66.6
+  - @stonecrop/graphql-middleware@0.66.6
+  - @stonecrop/node-editor@0.66.6
+  - @stonecrop/nuxt-grafserv@0.66.6
+  - @stonecrop/schema@0.66.6
+  - @stonecrop/stonecrop@0.66.6
+  - @stonecrop/themes@0.66.6
+
+## 0.66.5
+
+### Patch Changes
+
+- Updated dependencies [e341a60]
+  - @stonecrop/atable@0.66.5
+  - @stonecrop/aform@0.66.5
+  - @stonecrop/stonecrop@0.66.5
+  - @stonecrop/desktop@0.66.5
+  - @stonecrop/block-editor@0.66.5
+  - @stonecrop/casl-middleware@0.66.5
+  - @stonecrop/code-editor@0.66.5
+  - @stonecrop/graphql-client@0.66.5
+  - @stonecrop/graphql-middleware@0.66.5
+  - @stonecrop/node-editor@0.66.5
+  - @stonecrop/nuxt-grafserv@0.66.5
+  - @stonecrop/schema@0.66.5
+  - @stonecrop/themes@0.66.5
+
+## 0.66.4
+
+### Patch Changes
+
+- Updated dependencies [2831b4c]
+  - @stonecrop/aform@0.66.4
+  - @stonecrop/desktop@0.66.4
+  - @stonecrop/stonecrop@0.66.4
+  - @stonecrop/atable@0.66.4
+  - @stonecrop/block-editor@0.66.4
+  - @stonecrop/casl-middleware@0.66.4
+  - @stonecrop/code-editor@0.66.4
+  - @stonecrop/graphql-client@0.66.4
+  - @stonecrop/graphql-middleware@0.66.4
+  - @stonecrop/node-editor@0.66.4
+  - @stonecrop/nuxt-grafserv@0.66.4
+  - @stonecrop/schema@0.66.4
+  - @stonecrop/themes@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- Updated dependencies [7e125da]
+  - @stonecrop/atable@0.66.3
+  - @stonecrop/aform@0.66.3
+  - @stonecrop/stonecrop@0.66.3
+  - @stonecrop/desktop@0.66.3
+  - @stonecrop/block-editor@0.66.3
+  - @stonecrop/casl-middleware@0.66.3
+  - @stonecrop/code-editor@0.66.3
+  - @stonecrop/graphql-client@0.66.3
+  - @stonecrop/graphql-middleware@0.66.3
+  - @stonecrop/node-editor@0.66.3
+  - @stonecrop/nuxt-grafserv@0.66.3
+  - @stonecrop/schema@0.66.3
+  - @stonecrop/themes@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- Updated dependencies [220d6c2]
+  - @stonecrop/graphql-middleware@0.66.2
+  - @stonecrop/graphql-client@0.66.2
+  - @stonecrop/nuxt-grafserv@0.66.2
+  - @stonecrop/aform@0.66.2
+  - @stonecrop/atable@0.66.2
+  - @stonecrop/block-editor@0.66.2
+  - @stonecrop/casl-middleware@0.66.2
+  - @stonecrop/code-editor@0.66.2
+  - @stonecrop/desktop@0.66.2
+  - @stonecrop/node-editor@0.66.2
+  - @stonecrop/schema@0.66.2
+  - @stonecrop/stonecrop@0.66.2
+  - @stonecrop/themes@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- Updated dependencies [800e0f9]
+  - @stonecrop/atable@0.66.1
+  - @stonecrop/aform@0.66.1
+  - @stonecrop/stonecrop@0.66.1
+  - @stonecrop/desktop@0.66.1
+  - @stonecrop/block-editor@0.66.1
+  - @stonecrop/casl-middleware@0.66.1
+  - @stonecrop/code-editor@0.66.1
+  - @stonecrop/graphql-client@0.66.1
+  - @stonecrop/graphql-middleware@0.66.1
+  - @stonecrop/node-editor@0.66.1
+  - @stonecrop/nuxt-grafserv@0.66.1
+  - @stonecrop/schema@0.66.1
+  - @stonecrop/themes@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- Updated dependencies [857e344]
+  - @stonecrop/atable@0.66.0
+  - @stonecrop/aform@0.66.0
+  - @stonecrop/stonecrop@0.66.0
+  - @stonecrop/desktop@0.66.0
+  - @stonecrop/block-editor@0.66.0
+  - @stonecrop/casl-middleware@0.66.0
+  - @stonecrop/code-editor@0.66.0
+  - @stonecrop/graphql-client@0.66.0
+  - @stonecrop/graphql-middleware@0.66.0
+  - @stonecrop/node-editor@0.66.0
+  - @stonecrop/nuxt-grafserv@0.66.0
+  - @stonecrop/schema@0.66.0
+  - @stonecrop/themes@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- Updated dependencies [3077815]
+  - @stonecrop/atable@0.65.12
+  - @stonecrop/aform@0.65.12
+  - @stonecrop/stonecrop@0.65.12
+  - @stonecrop/desktop@0.65.12
+  - @stonecrop/block-editor@0.65.12
+  - @stonecrop/casl-middleware@0.65.12
+  - @stonecrop/code-editor@0.65.12
+  - @stonecrop/graphql-client@0.65.12
+  - @stonecrop/graphql-middleware@0.65.12
+  - @stonecrop/node-editor@0.65.12
+  - @stonecrop/nuxt-grafserv@0.65.12
+  - @stonecrop/schema@0.65.12
+  - @stonecrop/themes@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- Updated dependencies [7735d2f]
+- Updated dependencies [7735d2f]
+  - @stonecrop/atable@0.65.11
+  - @stonecrop/aform@0.65.11
+  - @stonecrop/stonecrop@0.65.11
+  - @stonecrop/desktop@0.65.11
+  - @stonecrop/block-editor@0.65.11
+  - @stonecrop/casl-middleware@0.65.11
+  - @stonecrop/code-editor@0.65.11
+  - @stonecrop/graphql-client@0.65.11
+  - @stonecrop/graphql-middleware@0.65.11
+  - @stonecrop/node-editor@0.65.11
+  - @stonecrop/nuxt-grafserv@0.65.11
+  - @stonecrop/schema@0.65.11
+  - @stonecrop/themes@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes

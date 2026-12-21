@@ -234,6 +234,15 @@ describe('createColumnReader', { tags: ['unit', 'graphql'] }, () => {
 				{ start: { value: '-infinity', inclusive: true }, end: null },
 				'["-infinity",)',
 			],
+			// As a read from PostGraphile 5.2 on serves it.
+			[
+				'a range that says it is not empty',
+				'valid_during',
+				{ empty: false, start: { value: '-infinity', inclusive: true }, end: null },
+				'["-infinity",)',
+			],
+			['an empty range', 'span', { empty: true }, 'empty'],
+			['an empty date or time range', 'valid_during', { empty: true }, 'empty'],
 			['a scalar as sent', 'label', 'plain', 'plain'],
 			['null', 'settings', null, null],
 			['a composite', 'pair', { a: 1, b: 'x' }, '(1,x)'],
@@ -244,6 +253,12 @@ describe('createColumnReader', { tags: ['unit', 'graphql'] }, () => {
 				[{ start: { value: '2026-01-01T00:00:00', inclusive: true }, end: null }, null],
 				'{"[\\"2026-01-01T00:00:00\\",)",NULL}',
 			],
+			[
+				'a list of ranges holding an empty one',
+				'windows',
+				[{ empty: true }, { empty: false, start: { value: '2026-01-01T00:00:00', inclusive: true }, end: null }, null],
+				'{"empty","[\\"2026-01-01T00:00:00\\",)",NULL}',
+			],
 		])('encodes %s', (_, column, value, encoded) => {
 			expect(encode(column, value)).toEqual({ value: encoded })
 		})
@@ -252,26 +267,31 @@ describe('createColumnReader', { tags: ['unit', 'graphql'] }, () => {
 			['a list sent as text', 'tags', 'x,y', 'must be a list of single values'],
 			['a list of lists', 'tags', [['x'], ['y']], 'must be a list of single values'],
 			['an object in a list of text', 'tags', [{ x: 1 }], 'must be a list of single values'],
-			['a range with no bounds named', 'span', {}, 'must be a range with a start and an end'],
-			['a range named by other keys', 'span', { lower: 1, upper: 5 }, 'must be a range with a start and an end'],
+			['a range with no bounds named', 'span', {}, 'must be a range with a start and an end, or an empty range'],
+			[
+				'a range named by other keys',
+				'span',
+				{ lower: 1, upper: 5 },
+				'must be a range with a start and an end, or an empty range',
+			],
 			[
 				'a bound with no inclusivity',
 				'span',
 				{ start: { value: 1 }, end: null },
-				'must be a range with a start and an end',
+				'must be a range with a start and an end, or an empty range',
 			],
-			['a range sent as text', 'span', '[1,5)', 'must be a range with a start and an end'],
+			['a range sent as text', 'span', '[1,5)', 'must be a range with a start and an end, or an empty range'],
 			[
 				'a bound with no value',
 				'span',
 				{ start: { value: null, inclusive: true }, end: null },
-				'must be a range with a start and an end',
+				'must be a range with a start and an end, or an empty range',
 			],
 			[
 				'a bound holding an object',
 				'span',
 				{ start: { value: { n: 1 }, inclusive: true }, end: null },
-				'must be a range with a start and an end',
+				'must be a range with a start and an end, or an empty range',
 			],
 			['a line', 'ruler', '{1,-1,0}', 'is a line, which cannot be saved'],
 			['an object for a text column', 'label', { text: 'x' }, 'must be a single value, not an object'],
@@ -296,13 +316,31 @@ describe('createColumnReader', { tags: ['unit', 'graphql'] }, () => {
 				'a list of ranges, one with no bounds named',
 				'windows',
 				[{}],
-				'must be a list of ranges, each with a start and an end',
+				'must be a list of ranges, each with a start and an end or empty',
 			],
 			[
 				'a list of ranges sent as one range',
 				'windows',
 				{ start: null, end: null },
-				'must be a list of ranges, each with a start and an end',
+				'must be a list of ranges, each with a start and an end or empty',
+			],
+			[
+				'an empty range that also names bounds',
+				'span',
+				{ empty: true, start: { value: 1, inclusive: true }, end: null },
+				'must be a range with a start and an end, or an empty range',
+			],
+			[
+				'a range whose emptiness is not true or false',
+				'span',
+				{ empty: 'no', start: null, end: null },
+				'must be a range with a start and an end, or an empty range',
+			],
+			[
+				'a range that says it is not empty and names no bounds',
+				'span',
+				{ empty: false },
+				'must be a range with a start and an end, or an empty range',
 			],
 		])('refuses %s', (_, column, value, refused) => {
 			expect(encode(column, value)).toEqual({ refused })
@@ -336,20 +374,32 @@ describe('createColumnReader', { tags: ['unit', 'graphql'] }, () => {
 			const bound = (edge: string) =>
 				`case when isfinite(${edge}("valid_during")) then to_char(${edge}("valid_during"), 'YYYY-MM-DD"T"HH24:MI:SS.US'::text) else ${edge}("valid_during")::text end`
 			expect(select.list).toBe(
-				`case when "valid_during" is null then null else json_build_array(lower_inc("valid_during"), ${bound('lower')}, ${bound('upper')}, upper_inc("valid_during"))::text end AS "validDuring", ` +
+				`case when "valid_during" is null then null else json_build_array(lower_inc("valid_during"), ${bound('lower')}, ${bound('upper')}, upper_inc("valid_during"), isempty("valid_during"))::text end AS "validDuring", ` +
 					`"span"::text AS "span"`
 			)
-			const rows = [{ validDuring: '[true, "-infinity", "2026-06-01T00:00:00.000000", false]', span: '[1,10)' }]
+			const rows = [{ validDuring: '[true, "-infinity", "2026-06-01T00:00:00.000000", false, false]', span: '[1,10)' }]
 			select.decodeRows(rows)
 			expect(rows).toEqual([
 				{
 					validDuring: {
+						empty: false,
 						start: { value: '-infinity', inclusive: true },
 						end: { value: '2026-06-01T00:00:00.000000', inclusive: false },
 					},
-					span: { start: { value: 1, inclusive: true }, end: { value: 10, inclusive: false } },
+					span: { empty: false, start: { value: 1, inclusive: true }, end: { value: 10, inclusive: false } },
 				},
 			])
+		})
+
+		// An empty range has no bounds, as one with no bounds has, so only the read's own flag tells them apart.
+		it('reads an empty range as empty, a date or time range included', () => {
+			const select = reader.select('ScShape', [
+				{ column: 'valid_during', alias: 'validDuring' },
+				{ column: 'span', alias: 'span' },
+			])
+			const rows = [{ validDuring: '[false, null, null, false, true]', span: 'empty' }]
+			select.decodeRows(rows)
+			expect(rows).toEqual([{ validDuring: { empty: true }, span: { empty: true } }])
 		})
 	})
 

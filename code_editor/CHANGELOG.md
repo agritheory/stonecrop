@@ -1,5 +1,27 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.66.6
+
+### Patch Changes
+
+- db31aa5: Monaco's worker files download only when an editor starts one, so Nuxt no longer prefetches all five on every page that can show an editor.
+
+## 0.66.5
+
+## 0.66.4
+
+## 0.66.3
+
+## 0.66.2
+
+## 0.66.1
+
+## 0.66.0
+
+## 0.65.12
+
+## 0.65.11
+
 ## 0.65.10
 
 ## 0.65.9

@@ -1,5 +1,59 @@
 # Change Log - @stonecrop/node-editor
 
+## 0.66.6
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.6
+
+## 0.66.5
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.5
+
+## 0.66.4
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.4
+
+## 0.66.3
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.3
+
+## 0.66.2
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.2
+
+## 0.66.1
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.1
+
+## 0.66.0
+
+### Patch Changes
+
+- @stonecrop/schema@0.66.0
+
+## 0.65.12
+
+### Patch Changes
+
+- @stonecrop/schema@0.65.12
+
+## 0.65.11
+
+### Patch Changes
+
+- @stonecrop/schema@0.65.11
+
 ## 0.65.10
 
 ### Patch Changes

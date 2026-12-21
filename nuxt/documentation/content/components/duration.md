@@ -111,6 +111,6 @@ rows:
 
 ## Accessibility
 
-The rendered `<label>` is not associated with a form control via `id`/`for` — unlike other Stonecrop field components, `ADuration` has no single input to anchor it to, since `edit` mode renders a composite range picker and `read`/`display` mode renders plain text. Screen reader users will hear the label and value as adjacent text rather than as a labeled control.
+The rendered `<label>` is not associated with a form control via `id`/`for` — unlike other Stonecrop field components, `ADuration` has no single input to anchor it to, since `edit` mode renders a composite range picker and `read`/`display` mode renders plain text. In `read` and `display` mode, screen reader users hear the label and value as adjacent text rather than as a labeled control. In `edit` mode, each box of the two times is named with the label and the time it belongs to, as "Task Duration start time hours" and "Task Duration end time hours".
 
 Source: [`aform/src/components/form/ADuration.vue`](https://github.com/agritheory/stonecrop/blob/development/aform/src/components/form/ADuration.vue)

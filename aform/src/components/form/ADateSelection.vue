@@ -6,6 +6,7 @@
 
 		<ADateTimeInput
 			v-if="showTime"
+			:aria-label="startTimeLabel"
 			:allow-military-time="allowMilitaryTime"
 			:default-hours="defaultHours"
 			:default-minutes="defaultMinutes"
@@ -14,9 +15,10 @@
 			:use-seconds="useSeconds"
 			@get-time="handleStartTime" />
 
-		<template v-if="selectRange && showTime && showEndTime">
+		<template v-if="showsBothTimes">
 			<div class="adate-selection__end-label">End time</div>
 			<ADateTimeInput
+				:aria-label="endTimeLabel"
 				:allow-military-time="allowMilitaryTime"
 				:default-hours="defaultHours"
 				:default-minutes="defaultMinutes"
@@ -33,7 +35,7 @@
 <script setup lang="ts">
 import { fromISODate } from '@stonecrop/utilities'
 import { Temporal } from 'temporal-polyfill'
-import { provide, ref } from 'vue'
+import { computed, provide, ref } from 'vue'
 import ADatePicker from './ADatePicker.vue'
 import ADateTimeInput from './ADateTimeInput.vue'
 
@@ -49,6 +51,7 @@ const {
 	defaultSeconds = 0,
 	defaultMeridiem = 'AM',
 	useSeconds = true,
+	label,
 } = defineProps<{
 	showDate?: boolean
 	showTime?: boolean
@@ -62,6 +65,8 @@ const {
 	defaultSeconds?: number
 	defaultMeridiem?: string
 	useSeconds?: boolean
+	/** The field's label. It isn't shown: a screen reader hears it with each box of the times. */
+	label?: string
 }>()
 
 // `source` is forwarded from ADateTimeInput, which declares it on every `get-time`. It is
@@ -75,6 +80,14 @@ const emit = defineEmits<{
 }>()
 
 provide('select-range', selectRange)
+
+// What a screen reader calls each time. With two, each says which it is, with or without a label (#635).
+const showsBothTimes = computed(() => selectRange && showTime && showEndTime)
+const startTimeLabel = computed(() => {
+	if (!showsBothTimes.value) return label
+	return label ? `${label} start time` : 'Start time'
+})
+const endTimeLabel = computed(() => (label ? `${label} end time` : 'End time'))
 
 const today = Temporal.Now.plainDateISO()
 const pickerStart = ref<Temporal.PlainDate>(today)
@@ -105,7 +118,7 @@ const timePayloadToMs = (payload: {
 }
 
 const tryEmitRange = (source: 'init' | 'user') => {
-	if (!selectRange || !showTime || !showEndTime) return
+	if (!showsBothTimes.value) return
 	emit('get-range', {
 		start: mergeDateTime(pickerStart.value, startTimeMs.value),
 		end: mergeDateTime(pickerEnd.value, endTimeMs.value),
