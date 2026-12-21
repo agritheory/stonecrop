@@ -1,7 +1,7 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { nextTick } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { nextTick, unref } from 'vue'
 
 import AGanttCell from '../../src/components/AGanttCell.vue'
 import ARow from '../../src/components/ARow.vue'
@@ -153,5 +153,82 @@ describe('row actions on a Gantt table', { tags: ['component'] }, () => {
 		await act(wrapper, 'Widget B', 'moveDown')
 
 		expect(drawn(wrapper)).toEqual([a, c, b])
+	})
+
+	it('redraws the bars when the app replaces the rows', async () => {
+		const wrapper = mountTable()
+
+		await wrapper.setProps({ rows: widgets().toReversed() })
+
+		expect(drawn(wrapper)).toEqual([c, b, a])
+	})
+
+	it('redraws a bar when the app changes only its colour', async () => {
+		const wrapper = mountTable()
+		const rows = widgets()
+		rows[0].gantt!.color = '#0000ff'
+
+		await wrapper.setProps({ rows })
+
+		expect(drawn(wrapper)).toEqual([['Widget A', '0% 20% rgb(0, 0, 255)'], b, c])
+	})
+
+	describe('connection handles', () => {
+		// jsdom lays nothing out: each element in a bar is placed where the bar's `left` puts it, plus however far the
+		// bar has still to slide.
+		let stillSliding = 0
+		beforeEach(() => {
+			stillSliding = 0
+			vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+				const bar = this.closest<HTMLElement>('.gantt-bar')
+				const left = bar ? parseFloat(bar.style.left) + stillSliding : 0
+				return { x: left, y: 0, left, top: 0, right: left, bottom: 0, width: 0, height: 0, toJSON: () => ({}) }
+			})
+		})
+		afterEach(() => {
+			vi.restoreAllMocks()
+		})
+
+		// Each bar as its left edge, then where the store has its left and right handles.
+		const handles = (wrapper: Table) =>
+			wrapper.findAll<HTMLElement>('.gantt-bar').map(bar => {
+				const rowIndex = Number(bar.attributes('data-rowindex'))
+				const handleAt = (side: string) => {
+					const handle = wrapper.vm.store.connectionHandles.find(
+						(candidate: { rowIndex: number; side: string }) =>
+							candidate.rowIndex === rowIndex && candidate.side === side
+					)
+					return unref(handle.position.x)
+				}
+				return [parseFloat(bar.element.style.left) + stillSliding, handleAt('left'), handleAt('right')]
+			})
+
+		it('measures them again when the cell is handed another bar', async () => {
+			const wrapper = mountTable()
+
+			await act(wrapper, 'Widget B', 'moveDown')
+			await flushPromises()
+
+			expect(handles(wrapper)).toEqual([
+				[0, 0, 0],
+				[60, 60, 60],
+				[30, 30, 30],
+			])
+		})
+
+		it('measures them again when the bar finishes sliding', async () => {
+			const wrapper = mountTable()
+			await act(wrapper, 'Widget B', 'moveDown')
+
+			stillSliding = 5
+			wrapper.findAll('.gantt-bar').forEach(bar => bar.element.dispatchEvent(new Event('transitionend')))
+			await flushPromises()
+
+			expect(handles(wrapper)).toEqual([
+				[5, 5, 5],
+				[65, 65, 65],
+				[35, 35, 35],
+			])
+		})
 	})
 })
