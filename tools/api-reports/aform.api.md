@@ -274,6 +274,7 @@ export interface ResolvedTable {
     fieldname: string;
     getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>;
     hidden?: boolean;
+    identityField?: string;
     kind: 'table';
     label?: string;
     mode?: InteractionMode;

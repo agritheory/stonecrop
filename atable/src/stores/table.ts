@@ -3,7 +3,7 @@ import { componentCategory } from '@stonecrop/schema'
 import type { BadgeDescriptor } from '@stonecrop/schema'
 import { compareSemver, formatTimeOfDay, fromISODate, parseTimeOfDay } from '@stonecrop/utilities'
 import { Temporal } from 'temporal-polyfill'
-import { type CSSProperties, computed, ref, watch } from 'vue'
+import { type CSSProperties, computed, ref, toRaw, watch } from 'vue'
 
 import { linkSearchableText } from '../linkSearchableText'
 import type {
@@ -292,6 +292,7 @@ export const createTableStore = (initData: {
 	rows: TableRow[]
 	id?: string
 	config?: TableConfig
+	identityField?: string
 	modal?: TableModal
 	linkResolver?: ((doctype: string, id: string) => Promise<string | undefined>) | null
 }) => {
@@ -371,10 +372,19 @@ export const createTableStore = (initData: {
 		const columns = ref(initData.columns)
 		const rows = ref(initData.rows)
 		const config = ref<TableConfig>(initData.config || {})
+		// The field that holds a row's identity, as the table's `identityField` names it.
+		const identityField = ref(initData.identityField)
+
+		// Each row has a key the table gives it, held in `rowKeys` in the same order as `rows`, and the state the table
+		// keeps per row is kept by that key, so it follows its row through every action and every hand-back.
+		let lastKey = 0
+		const newKey = () => `row-${++lastKey}`
+		const rowKeys = ref<string[]>(initData.rows.map(() => newKey()))
+		const keyAt = (rowIndex: number) => rowKeys.value[rowIndex]
 
 		// Track row modifications and expand states separately from the computed display
-		const rowModifications = ref<Record<number, boolean>>({})
-		const rowExpandStates = ref<Record<number, { childrenOpen?: boolean; expanded?: boolean }>>({})
+		const rowModifications = ref<Record<string, boolean>>({})
+		const rowExpandStates = ref<Record<string, { childrenOpen?: boolean; expanded?: boolean }>>({})
 
 		const table = computed(() => {
 			const tableData: Record<string, any> = {}
@@ -392,15 +402,17 @@ export const createTableStore = (initData: {
 
 				// Apply persistent modifications and expand states
 				for (let i = 0; i < baseDisplay.length; i++) {
-					if (rowModifications.value[i]) {
-						baseDisplay[i].rowModified = rowModifications.value[i]
+					const key = keyAt(i)
+					if (rowModifications.value[key]) {
+						baseDisplay[i].rowModified = rowModifications.value[key]
 					}
-					if (rowExpandStates.value[i]) {
-						if (rowExpandStates.value[i].childrenOpen !== undefined) {
-							baseDisplay[i].childrenOpen = rowExpandStates.value[i].childrenOpen!
+					const expandState = rowExpandStates.value[key]
+					if (expandState) {
+						if (expandState.childrenOpen !== undefined) {
+							baseDisplay[i].childrenOpen = expandState.childrenOpen
 						}
-						if (rowExpandStates.value[i].expanded !== undefined) {
-							baseDisplay[i].expanded = rowExpandStates.value[i].expanded!
+						if (expandState.expanded !== undefined) {
+							baseDisplay[i].expanded = expandState.expanded
 						}
 					}
 				}
@@ -571,7 +583,7 @@ export const createTableStore = (initData: {
 			const col = columns.value[colIndex]
 
 			if (table.value[index] !== value) {
-				rowModifications.value[rowIndex] = true
+				rowModifications.value[keyAt(rowIndex)] = true
 			}
 
 			table.value[index] = value
@@ -582,15 +594,77 @@ export const createTableStore = (initData: {
 			}
 		}
 
+		// A row's identity, read from the field the table declares: never guessed from a field's name.
+		const identityOf = (row: TableRow): string | undefined => {
+			const field = identityField.value
+			const value = field ? row[field] : undefined
+			return value === undefined || value === null || value === '' ? undefined : String(value)
+		}
+
+		// Drop the state kept for rows that are gone.
+		const dropStateOfGoneRows = () => {
+			const present = new Set(rowKeys.value)
+			const keep = <T>(byKey: Record<string, T>) =>
+				Object.fromEntries(Object.entries(byKey).filter(([key]) => present.has(key)))
+			rowModifications.value = keep(rowModifications.value)
+			rowExpandStates.value = keep(rowExpandStates.value)
+		}
+
+		/**
+		 * The key each of `newRows` takes from the rows held now: the key of the row with its identity; failing that,
+		 * of the same row object; failing that, for a row without an identity or with one not held before (a new row just
+		 * saved), the key of the nth row before that had none, n counting such rows in order. Any other row gets a new key.
+		 */
+		const matchKeys = (newRows: TableRow[]): string[] => {
+			const held = rows.value.map((row, index) => ({ row: toRaw(row), key: keyAt(index), identity: identityOf(row) }))
+			const byIdentity = new Map(held.flatMap(({ identity, key }) => (identity === undefined ? [] : [[identity, key]])))
+			const byObject = new Map(held.map(({ row, key }) => [row, key]))
+			const keysWithoutIdentity = held.filter(({ identity }) => identity === undefined).map(({ key }) => key)
+			const taken = new Set<string>()
+			const take = (key: string | undefined) =>
+				key !== undefined && !taken.has(key) ? (taken.add(key), key) : undefined
+			const seen = new Set<string>()
+			let nth = 0
+			return newRows.map(row => {
+				const identity = identityOf(row)
+				if (identity !== undefined && seen.has(identity)) {
+					console.error(
+						`ATable: rows share the identity "${identity}" in "${identityField.value}"; each after the first is taken as a new row.`
+					)
+					return newKey()
+				}
+				if (identity !== undefined) seen.add(identity)
+				const unheld = identity === undefined || !byIdentity.has(identity)
+				const place = unheld ? nth++ : undefined
+				const key =
+					(identity === undefined ? undefined : take(byIdentity.get(identity))) ??
+					take(byObject.get(toRaw(row))) ??
+					(place === undefined ? undefined : take(keysWithoutIdentity[place]))
+				return key ?? newKey()
+			})
+		}
+
+		/**
+		 * Replace the rows with the ones the app hands in, each keeping the state of the row it matches.
+		 * @param newRows - The rows the table holds from now on
+		 */
 		const updateRows = (newRows: TableRow[]) => {
+			const pickerKey = modal.value.rowIndex === undefined ? undefined : keyAt(modal.value.rowIndex)
+			rowKeys.value = matchKeys(newRows)
 			rows.value = newRows
+			dropStateOfGoneRows()
+			if (pickerKey !== undefined) {
+				const pickerRow = rowKeys.value.indexOf(pickerKey)
+				if (pickerRow < 0) modal.value.visible = false
+				else modal.value.rowIndex = pickerRow
+			}
 		}
 
 		const setCellText = (colIndex: number, rowIndex: number, value: string) => {
 			const index = `${colIndex}:${rowIndex}`
 
 			if (table.value[index] !== value) {
-				rowModifications.value[rowIndex] = true
+				rowModifications.value[keyAt(rowIndex)] = true
 				updates.value[index] = value
 			}
 		}
@@ -657,11 +731,11 @@ export const createTableStore = (initData: {
 				// A row with nothing under it shows no arrow, and clicking its cell opens and closes nothing.
 				if (!display.value[rowIndex]?.isParent) return
 
-				const currentState = rowExpandStates.value[rowIndex] || {}
+				const currentState = rowExpandStates.value[keyAt(rowIndex)] || {}
 				const currentChildrenOpen = currentState.childrenOpen ?? display.value[rowIndex].childrenOpen
 				const newChildrenOpen = !currentChildrenOpen
 
-				rowExpandStates.value[rowIndex] = {
+				rowExpandStates.value[keyAt(rowIndex)] = {
 					...currentState,
 					childrenOpen: newChildrenOpen,
 				}
@@ -671,9 +745,9 @@ export const createTableStore = (initData: {
 					closeDescendants(rowIndex)
 				}
 			} else if (config.value.view === 'list-expansion') {
-				const currentState = rowExpandStates.value[rowIndex] || {}
+				const currentState = rowExpandStates.value[keyAt(rowIndex)] || {}
 				const currentExpanded = currentState.expanded ?? display.value[rowIndex].expanded
-				rowExpandStates.value[rowIndex] = {
+				rowExpandStates.value[keyAt(rowIndex)] = {
 					...currentState,
 					expanded: !currentExpanded,
 				}
@@ -683,8 +757,8 @@ export const createTableStore = (initData: {
 		const closeDescendants = (parentRowIndex: number) => {
 			for (let index = 0; index < rows.value.length; index++) {
 				if (display.value[index].parent === parentRowIndex) {
-					const childState = rowExpandStates.value[index] || {}
-					rowExpandStates.value[index] = {
+					const childState = rowExpandStates.value[keyAt(index)] || {}
+					rowExpandStates.value[keyAt(index)] = {
 						...childState,
 						childrenOpen: false,
 					}
@@ -945,10 +1019,10 @@ export const createTableStore = (initData: {
 
 		/**
 		 * Renumber what points at rows by their places after rows were added, removed or moved: tree
-		 * rows' `parent`, the modified and expand states kept by row index, the open picker's row (the
-		 * picker closes if its row is removed), and the bars a Gantt arrow joins. Without it, a row added
-		 * above a tree's later rows leaves them naming the row before their parent as theirs, and an arrow
-		 * joins the bars of whichever rows took its rows' places.
+		 * rows' `parent`, the open picker's row (the picker closes if its row is removed) and the bars a
+		 * Gantt arrow joins, and move each row's key with it, giving a new row a key. Without it, a row
+		 * added above a tree's later rows leaves them naming the row before their parent as theirs, and an
+		 * arrow joins the bars of whichever rows took its rows' places.
 		 *
 		 * Only a tree table's `parent` names a row: in any other view it is the app's own data, and is
 		 * left as it is. A row whose parent was removed moves up to that parent's own parent, and every
@@ -1010,16 +1084,14 @@ export const createTableStore = (initData: {
 					rows.value[index] = renumbered
 				})
 
-			const remap = <T>(byIndex: Record<number, T>) => {
-				const remapped: Record<number, T> = {}
-				for (const [key, value] of Object.entries(byIndex)) {
-					const newIndex = newIndexOf(Number(key))
-					if (newIndex !== undefined) remapped[newIndex] = value
-				}
-				return remapped
-			}
-			rowModifications.value = remap(rowModifications.value)
-			rowExpandStates.value = remap(rowExpandStates.value)
+			// Each row's key moves with it, and a new row gets one; the state kept by key needs nothing more.
+			const movedKeys: (string | undefined)[] = Array.from({ length: rows.value.length })
+			rowKeys.value.forEach((key, oldIndex) => {
+				const newIndex = newIndexOf(oldIndex)
+				if (newIndex !== undefined) movedKeys[newIndex] = key
+			})
+			rowKeys.value = movedKeys.map(key => key ?? newKey())
+			dropStateOfGoneRows()
 			if (modal.value.rowIndex !== undefined) {
 				const pickerRow = newIndexOf(modal.value.rowIndex)
 				if (pickerRow === undefined) modal.value.visible = false
@@ -1155,7 +1227,7 @@ export const createTableStore = (initData: {
 				{ parent: rowIndex, ...(indent === undefined ? {} : { indent }), ...rowData },
 				afterRowsUnder(rowIndex)
 			)
-			rowExpandStates.value[rowIndex] = { ...rowExpandStates.value[rowIndex], childrenOpen: true }
+			rowExpandStates.value[keyAt(rowIndex)] = { ...rowExpandStates.value[keyAt(rowIndex)], childrenOpen: true }
 			return newIndex
 		}
 
@@ -1192,9 +1264,10 @@ export const createTableStore = (initData: {
 				return -1
 			}
 
-			// Deep clone the row data
+			// Deep clone the row data. The copy is a new row, so it takes no identity.
 			const originalRow = rows.value[rowIndex]
 			const duplicatedRow: TableRow = JSON.parse(JSON.stringify(originalRow))
+			if (identityField.value) delete duplicatedRow[identityField.value]
 
 			const newIndex = isTreeView.value ? afterRowsUnder(rowIndex) : rowIndex + 1
 			rows.value.splice(newIndex, 0, duplicatedRow)
@@ -1322,7 +1395,9 @@ export const createTableStore = (initData: {
 			display,
 			filterState,
 			ganttBars,
+			identityField,
 			modal,
+			rowKeys,
 			rows,
 			sortState,
 			table,

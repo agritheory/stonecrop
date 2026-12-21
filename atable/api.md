@@ -165,6 +165,7 @@ import { ATable } from '@stonecrop/atable'
 | linkResolver | `LinkResolverFn \| undefined` | no | `undefined` |  |
 | getRecords | `((options?: GetRecordsOptions \| undefined) => Promise<GetRecordsResult>) \| undefined` | no | `undefined` |  |
 | sourceKey | `string \| undefined` | no | `undefined` |  |
+| identityField | `string \| undefined` | no | `undefined` |  |
 | rows | `TableRow[]` | yes |  |  |
 | columns | `TableColumn[] \| undefined` | no |  |  |
 
@@ -390,6 +391,7 @@ createTableStore: (initData: {
     rows: TableRow[];
     id?: string;
     config?: TableConfig;
+    identityField?: string;
     modal?: TableModal;
     linkResolver?: ((doctype: string, id: string) => Promise<string | undefined>) | null;
 }) => import("pinia").Store<`table-${string}`, Pick<{
@@ -1274,6 +1276,7 @@ createTableStore: (initData: {
         };
         label?: string | undefined;
     }[]>;
+    identityField: import("vue").Ref<string | undefined, string | undefined>;
     modal: import("vue").Ref<{
         visible?: boolean | undefined;
         cell?: (HTMLTableCellElement | null) | undefined;
@@ -1299,6 +1302,7 @@ createTableStore: (initData: {
         left?: number | undefined;
         width?: number | undefined;
     }>;
+    rowKeys: import("vue").Ref<string[], string[]>;
     rows: import("vue").Ref<{
         [x: string]: any;
         indent?: number | undefined;
@@ -1413,7 +1417,7 @@ createTableStore: (initData: {
     unregisterGanttBar: (barId: string) => void;
     updateGanttBar: (event: GanttDragEvent) => void;
     updateRows: (newRows: TableRow[]) => void;
-}, "columns" | "config" | "connectionHandles" | "connectionPaths" | "filterState" | "ganttBars" | "modal" | "rows" | "sortState" | "updates" | "linkResolver">, Pick<{
+}, "columns" | "config" | "connectionHandles" | "connectionPaths" | "filterState" | "ganttBars" | "identityField" | "modal" | "rowKeys" | "rows" | "sortState" | "updates" | "linkResolver">, Pick<{
     columns: import("vue").Ref<{
         name: string;
         format?: string | ((value: any, context: CellContext) => string | BadgeDescriptor) | undefined;
@@ -2295,6 +2299,7 @@ createTableStore: (initData: {
         };
         label?: string | undefined;
     }[]>;
+    identityField: import("vue").Ref<string | undefined, string | undefined>;
     modal: import("vue").Ref<{
         visible?: boolean | undefined;
         cell?: (HTMLTableCellElement | null) | undefined;
@@ -2320,6 +2325,7 @@ createTableStore: (initData: {
         left?: number | undefined;
         width?: number | undefined;
     }>;
+    rowKeys: import("vue").Ref<string[], string[]>;
     rows: import("vue").Ref<{
         [x: string]: any;
         indent?: number | undefined;
@@ -3316,6 +3322,7 @@ createTableStore: (initData: {
         };
         label?: string | undefined;
     }[]>;
+    identityField: import("vue").Ref<string | undefined, string | undefined>;
     modal: import("vue").Ref<{
         visible?: boolean | undefined;
         cell?: (HTMLTableCellElement | null) | undefined;
@@ -3341,6 +3348,7 @@ createTableStore: (initData: {
         left?: number | undefined;
         width?: number | undefined;
     }>;
+    rowKeys: import("vue").Ref<string[], string[]>;
     rows: import("vue").Ref<{
         [x: string]: any;
         indent?: number | undefined;
@@ -3462,7 +3470,7 @@ createTableStore: (initData: {
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| initData | `{ columns: TableColumn[]; rows: TableRow[]; id?: string; config?: TableConfig; modal?: TableModal; linkResolver?: ((doctype: string, id: string) => Promise<string \| undefined>) \| null; }` | Initial data for the table store |
+| initData | `{ columns: TableColumn[]; rows: TableRow[]; id?: string; config?: TableConfig; identityField?: string; modal?: TableModal; linkResolver?: ((doctype: string, id: string) => Promise<string \| undefined>) \| null; }` | Initial data for the table store |
 
 ### install
 

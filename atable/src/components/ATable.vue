@@ -16,7 +16,7 @@
 				<slot v-if="!firstPageFailed" name="body" :data="store">
 					<ARow
 						v-for="(row, filteredIndex) in visibleRows"
-						:key="`${row.originalIndex}-${filteredIndex}`"
+						:key="store.isGanttView ? `${row.originalIndex}-${filteredIndex}` : store.rowKeys[row.originalIndex]"
 						:row="row"
 						:row-index="row.originalIndex"
 						:store="store"
@@ -163,6 +163,7 @@ const {
 	linkResolver = undefined,
 	getRecords = undefined,
 	sourceKey = undefined,
+	identityField = undefined,
 } = defineProps<{
 	id?: string
 	config?: TableConfig
@@ -170,6 +171,7 @@ const {
 	linkResolver?: LinkResolverFn
 	getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>
 	sourceKey?: string
+	identityField?: string
 }>()
 
 const emit = defineEmits<{
@@ -201,8 +203,15 @@ const store: TableStore = createTableStore({
 	rows: [...rows.value],
 	id,
 	config,
+	identityField,
 	linkResolver: linkResolver ?? injectedLinkResolver,
 })
+watch(
+	() => identityField,
+	field => {
+		store.identityField = field
+	}
+)
 
 // A picker is built each time one is opened and kept while it stays open on its row, through a renumber and a second
 // click on its cell, so what it holds stays with its row.
@@ -319,7 +328,7 @@ watch(
 	newRows => {
 		// Only update if the rows have actually changed (avoid infinite loops)
 		if (JSON.stringify(newRows) !== JSON.stringify(store.rows)) {
-			store.rows = [...newRows]
+			store.updateRows([...newRows])
 		}
 	},
 	{ deep: true }

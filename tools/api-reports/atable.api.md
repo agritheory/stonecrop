@@ -155,6 +155,7 @@ export const createTableStore: (initData: {
     rows: TableRow[];
     id?: string;
     config?: TableConfig;
+    identityField?: string;
     modal?: TableModal;
     linkResolver?: ((doctype: string, id: string) => Promise<string | undefined>) | null;
 }) => Store<`table-${string}`, Pick<{
@@ -1039,6 +1040,7 @@ y: number;
 };
 label?: string | undefined;
 }[]>;
+identityField: Ref<string | undefined, string | undefined>;
 modal: Ref<    {
 visible?: boolean | undefined;
 cell?: (HTMLTableCellElement | null) | undefined;
@@ -1064,6 +1066,7 @@ height?: number | undefined;
 left?: number | undefined;
 width?: number | undefined;
 }>;
+rowKeys: Ref<string[], string[]>;
 rows: Ref<    {
 [x: string]: any;
 indent?: number | undefined;
@@ -1178,7 +1181,7 @@ unregisterConnectionHandle: (handleId: string) => void;
 unregisterGanttBar: (barId: string) => void;
 updateGanttBar: (event: GanttDragEvent) => void;
 updateRows: (newRows: TableRow[]) => void;
-}, "columns" | "config" | "connectionHandles" | "connectionPaths" | "filterState" | "ganttBars" | "modal" | "rows" | "sortState" | "updates" | "linkResolver">, Pick<{
+}, "columns" | "config" | "connectionHandles" | "connectionPaths" | "filterState" | "ganttBars" | "identityField" | "modal" | "rowKeys" | "rows" | "sortState" | "updates" | "linkResolver">, Pick<{
 columns: Ref<    {
 name: string;
 format?: string | ((value: any, context: CellContext) => string | BadgeDescriptor) | undefined;
@@ -2060,6 +2063,7 @@ y: number;
 };
 label?: string | undefined;
 }[]>;
+identityField: Ref<string | undefined, string | undefined>;
 modal: Ref<    {
 visible?: boolean | undefined;
 cell?: (HTMLTableCellElement | null) | undefined;
@@ -2085,6 +2089,7 @@ height?: number | undefined;
 left?: number | undefined;
 width?: number | undefined;
 }>;
+rowKeys: Ref<string[], string[]>;
 rows: Ref<    {
 [x: string]: any;
 indent?: number | undefined;
@@ -3081,6 +3086,7 @@ y: number;
 };
 label?: string | undefined;
 }[]>;
+identityField: Ref<string | undefined, string | undefined>;
 modal: Ref<    {
 visible?: boolean | undefined;
 cell?: (HTMLTableCellElement | null) | undefined;
@@ -3106,6 +3112,7 @@ height?: number | undefined;
 left?: number | undefined;
 width?: number | undefined;
 }>;
+rowKeys: Ref<string[], string[]>;
 rows: Ref<    {
 [x: string]: any;
 indent?: number | undefined;

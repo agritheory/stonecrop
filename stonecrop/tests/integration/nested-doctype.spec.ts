@@ -184,6 +184,7 @@ describe('Nested Doctype Support', { tags: ['unit'] }, () => {
 			expect(tableField.component).toBe('ATable')
 			expect(tableField.kind).toBe('table')
 			expect(tableField.config).toEqual({ view: 'list', fullWidth: true })
+			expect(tableField.identityField).toBe('id')
 			// rows are NOT in the resolved schema — they come from formData at render time
 
 			// Schema delegated to ATable — child fields are preserved, columns are not pre-built
@@ -222,6 +223,30 @@ describe('Nested Doctype Support', { tags: ['unit'] }, () => {
 
 			expect(tableField.kind).toBe('table')
 			expect(tableField.config).toEqual(expected)
+		})
+
+		it("names the row doctype's declared key as the table's identity field", () => {
+			registry.addDoctype(
+				new Doctype(
+					'contact',
+					List([
+						{ kind: 'field' as const, fieldname: 'email', component: 'ATextInput', primaryKey: true },
+						{ kind: 'field' as const, fieldname: 'phone', component: 'ATextInput' },
+					]),
+					undefined
+				)
+			)
+			const testDoctype = new Doctype(
+				'test',
+				List([{ kind: 'field' as const, fieldname: 'contacts', component: 'ATable', doctype: 'contact' }]),
+				undefined,
+				undefined,
+				{ contacts: { target: 'contact', cardinality: 'noneOrMany', fieldname: 'contacts' } }
+			)
+
+			const tableField = registry.resolveSchema(testDoctype)[0] as any
+
+			expect(tableField.identityField).toBe('email')
 		})
 
 		it('auto-derives columns from child doctype schema for noneOrMany links', () => {
