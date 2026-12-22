@@ -674,7 +674,7 @@ export const createTableStore = (initData: {
 		}
 
 		/**
-		 * TEMPORARY, not the intended design: a stopgap until a new row has its identity before its first save (see
+		 * TEMPORARY, not the intended design: a stopgap until a new row has its identity before its first save (#669,
 		 * decision record 0002). Until then a row whose identity is new to the table is matched by its place, when as many
 		 * rows came back as were held and every row the table knows is in its own place. Two new rows that come back in the
 		 * other order are therefore taken for each other. When saved rows were held and none came back, the rows are
