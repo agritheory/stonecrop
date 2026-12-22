@@ -380,7 +380,23 @@ export const createTableStore = (initData: {
 		let lastKey = 0
 		const newKey = () => `row-${++lastKey}`
 		const rowKeys = ref<string[]>(initData.rows.map(() => newKey()))
-		const keyAt = (rowIndex: number) => rowKeys.value[rowIndex]
+		// A row written straight into `rows`, past the store's functions, gets a key when it is first read by key, and
+		// before the table draws it.
+		const addMissingKeys = () => {
+			const missing = rows.value.length - rowKeys.value.length
+			if (missing > 0) rowKeys.value = [...rowKeys.value, ...Array.from({ length: missing }, () => newKey())]
+		}
+		watch(
+			() => rows.value.length,
+			length => {
+				addMissingKeys()
+				if (rowKeys.value.length > length) rowKeys.value = rowKeys.value.slice(0, length)
+			}
+		)
+		const keyAt = (rowIndex: number) => {
+			addMissingKeys()
+			return rowKeys.value[rowIndex]
+		}
 
 		// Track row modifications and expand states separately from the computed display
 		const rowModifications = ref<Record<string, boolean>>({})
@@ -402,7 +418,7 @@ export const createTableStore = (initData: {
 
 				// Apply persistent modifications and expand states
 				for (let i = 0; i < baseDisplay.length; i++) {
-					const key = keyAt(i)
+					const key = rowKeys.value[i]
 					if (rowModifications.value[key]) {
 						baseDisplay[i].rowModified = rowModifications.value[key]
 					}
@@ -611,41 +627,67 @@ export const createTableStore = (initData: {
 		}
 
 		/**
-		 * The key each of `newRows` takes from the rows held now: the key of the row with its identity; failing that,
-		 * of the same row object; failing that, for a row without an identity or with one not held before (a new row just
-		 * saved), the key of the nth row before that had none, n counting such rows in order. Any other row gets a new key.
+		 * The key each of `newRows` takes from the rows held now: the key of the same row object; failing that, of the
+		 * row with its identity; failing that, for a row without an identity, the key of the row held at the same place
+		 * when that row had no identity either and no row took its key. A row with an identity not held before, such as a
+		 * new row just saved, is matched by place only while `noRowMoved` holds. Any other row gets a new key.
 		 */
 		const matchKeys = (newRows: TableRow[]): string[] => {
 			const held = rows.value.map((row, index) => ({ row: toRaw(row), key: keyAt(index), identity: identityOf(row) }))
-			// The first row held with an identity keeps it; a later row sharing it was taken as a new row.
+			// An identity names the first row held with it; a later row sharing it is matched only as the same object.
 			const byIdentity = new Map<string, string>()
 			for (const { identity, key } of held) {
 				if (identity !== undefined && !byIdentity.has(identity)) byIdentity.set(identity, key)
 			}
 			const byObject = new Map(held.map(({ row, key }) => [row, key]))
-			const keysWithoutIdentity = held.filter(({ identity }) => identity === undefined).map(({ key }) => key)
 			const taken = new Set<string>()
 			const take = (key: string | undefined) =>
 				key !== undefined && !taken.has(key) ? (taken.add(key), key) : undefined
 			const seen = new Set<string>()
-			let nth = 0
-			return newRows.map(row => {
+			// The same row object is the surest match, so it is taken first; then identity; and place last, so a row matched
+			// by place never takes a key one of the others holds.
+			const sameObjects = newRows.map(row => take(byObject.get(toRaw(row))))
+			// Of rows sharing an identity, one still in its place is matched before the first one held.
+			const sureMatches = newRows.map((row, index) => {
 				const identity = identityOf(row)
-				if (identity !== undefined && seen.has(identity)) {
-					console.error(
-						`ATable: rows share the identity "${identity}" in "${identityField.value}"; each after the first is taken as a new row.`
-					)
-					return newKey()
-				}
-				if (identity !== undefined) seen.add(identity)
-				const unheld = identity === undefined || !byIdentity.has(identity)
-				const place = unheld ? nth++ : undefined
-				const key =
-					(identity === undefined ? undefined : take(byIdentity.get(identity))) ??
-					take(byObject.get(toRaw(row))) ??
-					(place === undefined ? undefined : take(keysWithoutIdentity[place]))
-				return key ?? newKey()
+				const inPlace = identity !== undefined && held[index]?.identity === identity
+				return sameObjects[index] ?? (inPlace ? take(held[index].key) : undefined)
 			})
+			const matched = newRows.map((row, index) => {
+				const identity = identityOf(row)
+				if (identity === undefined) return sureMatches[index]
+				if (seen.has(identity)) {
+					console.error(
+						`ATable: rows share the identity "${identity}" in "${identityField.value}"; each row's identity must be unique.`
+					)
+				}
+				seen.add(identity)
+				return sureMatches[index] ?? take(byIdentity.get(identity))
+			})
+			const keepsPlaces = noRowMoved(held, matched)
+			return matched.map((key, index) => {
+				if (key !== undefined) return key
+				const heldHere = held[index]
+				const bothWithoutIdentity = heldHere?.identity === undefined && identityOf(newRows[index]) === undefined
+				return (keepsPlaces || bothWithoutIdentity ? take(heldHere?.key) : undefined) ?? newKey()
+			})
+		}
+
+		/**
+		 * TEMPORARY, not the intended design: a stopgap until a new row has its identity before its first save (see
+		 * decision record 0002). Until then a row whose identity is new to the table is matched by its place, when as many
+		 * rows came back as were held and every row the table knows is in its own place. Two new rows that come back in the
+		 * other order are therefore taken for each other. When saved rows were held and none came back, the rows are
+		 * another record's, and a row with an identity is not matched by place.
+		 */
+		const noRowMoved = (held: { key: string; identity?: string }[], matched: (string | undefined)[]) => {
+			const anotherRecord =
+				held.some(({ identity }) => identity !== undefined) && matched.every(key => key === undefined)
+			return (
+				!anotherRecord &&
+				held.length === matched.length &&
+				matched.every((key, index) => key === undefined || key === held[index].key)
+			)
 		}
 
 		/**
@@ -1094,7 +1136,8 @@ export const createTableStore = (initData: {
 				const newIndex = newIndexOf(oldIndex)
 				if (newIndex !== undefined) movedKeys[newIndex] = key
 			})
-			rowKeys.value = movedKeys.map(key => key ?? newKey())
+			// A row written straight into `rows` before the action can leave `movedKeys` longer than the rows.
+			rowKeys.value = movedKeys.slice(0, rows.value.length).map(key => key ?? newKey())
 			dropStateOfGoneRows()
 			if (modal.value.rowIndex !== undefined) {
 				const pickerRow = newIndexOf(modal.value.rowIndex)

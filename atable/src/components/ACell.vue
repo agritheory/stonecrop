@@ -590,7 +590,12 @@ const updateCellData = (payload: Event) => {
 	})
 }
 
-const debouncedUpdateCellData = useDebounceFn(updateCellData, debounce)
+// The write waits for a pause in typing. A cell still drawn follows its row; one no longer drawn keeps its last
+// `rowIndex`, which can name another row by then, so its text is written only if the row still has that place.
+const updateCellDataOfRow = useDebounceFn((payload: Event, typedRowKey: string | undefined) => {
+	if (cellRef.value || store.rowKeys[rowIndex] === typedRowKey) updateCellData(payload)
+}, debounce)
+const debouncedUpdateCellData = (payload: Event) => updateCellDataOfRow(payload, store.rowKeys[rowIndex])
 
 defineExpose({
 	currentData,
