@@ -1,5 +1,11 @@
 # Change Log - @stonecrop/graphql-middleware
 
+## 0.67.0
+
+### Patch Changes
+
+- @stonecrop/schema@0.67.0
+
 ## 0.66.7
 
 ### Patch Changes

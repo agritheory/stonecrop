@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/stonecrop",
-	"version": "0.66.7",
+	"version": "0.67.0",
 	"description": "Schema-driven framework with XState workflows and HST state management",
 	"keywords": [
 		"framework",

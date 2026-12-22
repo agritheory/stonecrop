@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/node-editor",
-	"version": "0.66.7",
+	"version": "0.67.0",
 	"description": "Node editor UI for Stonecrop",
 	"keywords": [
 		"components",

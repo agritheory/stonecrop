@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/schema",
-	"version": "0.66.7",
+	"version": "0.67.0",
 	"description": "Stonecrop schema definitions and validation tooling",
 	"keywords": [
 		"doctype",

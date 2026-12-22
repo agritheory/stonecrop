@@ -1,5 +1,7 @@
 # Change Log - @stonecrop/code-editor
 
+## 0.67.0
+
 ## 0.66.7
 
 ## 0.66.6

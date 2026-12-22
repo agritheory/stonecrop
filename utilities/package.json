@@ -1,6 +1,6 @@
 {
 	"name": "@stonecrop/utilities",
-	"version": "0.66.7",
+	"version": "0.67.0",
 	"description": "Shared utility functions for Stonecrop",
 	"keywords": [
 		"helpers",
