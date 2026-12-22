@@ -115,6 +115,7 @@ props: {
   linkResolver?: LinkResolverFn \| undefined
   getRecords?: ((options?: GetRecordsOptions \| undefined) => Promise<GetRecordsResult>) \| undefined
   sourceKey?: string \| undefined
+  identityField?: string \| undefined
   rows: TableRow[]
   columns?: TableColumn[] \| undefined
 }

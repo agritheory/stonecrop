@@ -16,7 +16,7 @@
 				<slot v-if="!firstPageFailed" name="body" :data="store">
 					<ARow
 						v-for="(row, filteredIndex) in visibleRows"
-						:key="`${row.originalIndex}-${filteredIndex}`"
+						:key="store.isGanttView ? `${row.originalIndex}-${filteredIndex}` : store.rowKeys[row.originalIndex]"
 						:row="row"
 						:row-index="row.originalIndex"
 						:store="store"
@@ -163,6 +163,7 @@ const {
 	linkResolver = undefined,
 	getRecords = undefined,
 	sourceKey = undefined,
+	identityField = undefined,
 } = defineProps<{
 	id?: string
 	config?: TableConfig
@@ -170,6 +171,7 @@ const {
 	linkResolver?: LinkResolverFn
 	getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>
 	sourceKey?: string
+	identityField?: string
 }>()
 
 const emit = defineEmits<{
@@ -201,8 +203,17 @@ const store: TableStore = createTableStore({
 	rows: [...rows.value],
 	id,
 	config,
+	identityField,
 	linkResolver: linkResolver ?? injectedLinkResolver,
 })
+watch(
+	() => identityField,
+	field => {
+		store.identityField = field
+	},
+	// Before the rows watcher, so rows handed in with a new identity field are matched by it.
+	{ flush: 'sync' }
+)
 
 // A picker is built each time one is opened and kept while it stays open on its row, through a renumber and a second
 // click on its cell, so what it holds stays with its row.
@@ -319,7 +330,7 @@ watch(
 	newRows => {
 		// Only update if the rows have actually changed (avoid infinite loops)
 		if (JSON.stringify(newRows) !== JSON.stringify(store.rows)) {
-			store.rows = [...newRows]
+			store.updateRows([...newRows])
 		}
 	},
 	{ deep: true }
@@ -568,6 +579,17 @@ const placingActions = new Set<RowActionType>([
 	'moveDown',
 ])
 
+// The browser takes the focus off a button that is moved on the page, so give it back once the row is in its new place.
+// Only a row action's button: focusing a cell again makes it take the text typed so far as already written.
+const keepFocusThroughMove = () => {
+	const focused = document.activeElement
+	if (!(focused instanceof HTMLElement) || !focused.closest('.atable-row-actions')) return
+	if (!tableRef.value?.contains(focused)) return
+	void nextTick(() => {
+		if (focused.isConnected && document.activeElement === document.body) focused.focus()
+	})
+}
+
 const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: MouseEvent) => {
 	// Move Up/Down with no row shown next to it in that direction moves nothing: leave the rows and
 	// the sort alone, rather than taking the shown order for a move that never happens.
@@ -645,7 +667,10 @@ const handleRowAction = (actionType: RowActionType, rowIndex: number, event?: Mo
 			// Past the row shown next to it, which a filter may set apart from it in the rows.
 			const toIndex = store.shownNeighbour(rowIndex, actionType === 'moveUp' ? -1 : 1)
 			const moved = toIndex >= 0 && store.moveRow(rowIndex, toIndex)
-			if (moved || reordered) rows.value = [...store.rows]
+			if (moved || reordered) {
+				rows.value = [...store.rows]
+				keepFocusThroughMove()
+			}
 			if (moved) emit('row:move', { fromIndex: rowIndex, toIndex })
 			break
 		}

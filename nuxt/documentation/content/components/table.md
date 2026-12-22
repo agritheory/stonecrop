@@ -295,6 +295,10 @@ const rows = ref<TableRow[]>([
 ```
 ::
 
+## Row keys
+
+Each row has a key from the table, in the store's `rowKeys`, in the order of `rows`: `rowKeys[i]` is the key of `rows[i]`. A page that draws its own rows through the `body` slot can key them by it (`data.rowKeys[rowIndex]`), so each row keeps its own cells through Insert, Move and a sort, as the table's own rows do. Read it and never write it. Keys are unique within one table only.
+
 ## API Reference
 
 ### Props
@@ -309,6 +313,7 @@ rows:
   - ['`config`', '`TableConfig`', '`{}`', "View settings — `view` (`'list'`, `'uncounted'`, `'list-expansion'`, `'tree'`, `'gantt'`, `'tree-gantt'`), `fullWidth`, `clickable`, `rowActions`, `defaultTreeExpansion`, `dependencyGraph`."]
   - ['`schema`', '`ColumnSchema[]`', '`[]`', 'Optional doctype-derived schema, converted to columns via `schemaToColumns`.']
   - ['`linkResolver`', '`(doctype, id) => Promise<string | undefined>`', '—', 'Resolves a link-type cell value to a display string.']
+  - ['`identityField`', '`string`', '`undefined`', "The field of each row that holds its identity. Rows handed back to the table are matched by it, so a row's open panel, open picker and edited marks stay with it when the rows come back in another order or as copies, a save's answer included. A new row keeps them through its first save while every row comes back in its place; otherwise a row with an identity the table never held starts over. A Stonecrop form passes its rows' doctype key."]
 ---
 ::
 

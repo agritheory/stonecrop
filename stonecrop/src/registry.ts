@@ -207,7 +207,9 @@ export default class Registry {
 				const { options: _opt, cardinality: _card, kind: _kind, ...fieldRest } = field
 
 				if (expanded.mode === 'table') {
-					resolved.push(this.buildTableConfig(field, childSchema, expanded.link.component))
+					resolved.push(
+						this.buildTableConfig(field, childSchema, expanded.link.component, expanded.target.recordIdField)
+					)
 				} else {
 					const linkEntry: ResolvedLink = {
 						...fieldRest,
@@ -261,10 +263,15 @@ export default class Registry {
 	/**
 	 * Build a `ResolvedTable` from a resolved Link field with many cardinality.
 	 * Columns come from {@link @stonecrop/aform#resolvedFieldsToColumns}, the shared definition of
-	 * which resolved fields a cell can render.
+	 * which resolved fields a cell can render. The table's `identityField` is the row doctype's key.
 	 * @internal
 	 */
-	private buildTableConfig(field: ValueField, childSchema: ResolvedField[], component?: string): ResolvedTable {
+	private buildTableConfig(
+		field: ValueField,
+		childSchema: ResolvedField[],
+		component: string | undefined,
+		identityField: string
+	): ResolvedTable {
 		const columns = resolvedFieldsToColumns(childSchema)
 
 		const config: TableViewConfig = field.config
@@ -279,6 +286,7 @@ export default class Registry {
 			component: component || fieldRest.component || 'ATable',
 			schema: columns,
 			config,
+			identityField,
 		}
 	}
 

@@ -41,13 +41,13 @@
 				:mode="resolvedMode(componentObj)"
 				:errors="fieldErrors(componentObj)"
 				v-bind="componentProps(componentObj)">
-				<template v-if="isListExpansionTable(componentObj)" #content="{ row, rowIndex }">
+				<template v-if="isListExpansionTable(componentObj)" #content="{ row, rowIndex, store }">
 					<AForm
 						class="aform-table-expansion"
 						:data="row"
 						:schema="tableExpansionSchema(componentObj)"
 						:mode="resolvedMode(componentObj)"
-						v-on="listenersWhenHeard(() => updateTableRow(componentObj.fieldname, rowIndex, row))" />
+						v-on="listenersWhenHeard(() => updateTableRow(componentObj, rowIndex, row, store))" />
 				</template>
 			</component>
 		</template>
@@ -151,10 +151,20 @@ const updateTableRows = (fieldname: string, rows: Record<string, unknown>[]) => 
 // handed are laid over the row as last reported: a field the host has since filled in, such as a Price it
 // fills when the SKU changes, keeps that value, and a field set back to its handed value, such as a SKU
 // cleared and retyped in one go, keeps the value it was set back to.
-const updateTableRow = (fieldname: string, rowIndex: number, handedRow: Record<string, unknown>) => {
+const updateTableRow = (
+	{ fieldname, identityField }: ResolvedTable,
+	rowIndex: number,
+	handedRow: Record<string, unknown>,
+	tableStore?: { rows: Record<string, unknown>[] }
+) => {
+	const changes = reportedChanges(handedRow)
+	// A key typed in the panel is written on the table's own row first, so the table holds it when the rows come back
+	// and the row keeps its panel.
+	if (identityField && identityField in changes && tableStore?.rows[rowIndex])
+		tableStore.rows[rowIndex] = { ...tableStore.rows[rowIndex], [identityField]: changes[identityField] }
 	const current = dataModel.value ? latestRecord(dataModel.value) : undefined
 	const rows = Array.isArray(current?.[fieldname]) ? [...current[fieldname]] : []
-	rows[rowIndex] = { ...rows[rowIndex], ...reportedChanges(handedRow) }
+	rows[rowIndex] = { ...rows[rowIndex], ...changes }
 	updateTableRows(fieldname, rows)
 }
 

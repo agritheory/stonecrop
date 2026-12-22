@@ -101,6 +101,8 @@ export interface ResolvedTable {
 	schema: ColumnSchema[]
 	/** View configuration — always present; defaults to `{ view: 'list' }` */
 	config: TableViewConfig
+	/** The field that identifies a row: the row doctype's key, for a table drawn from a row doctype. The form hands it to the table as its `identityField`. */
+	identityField?: string
 	/** Preserved from the original ValueField or TableField */
 	required?: boolean
 	/** Preserved from the original ValueField or TableField */

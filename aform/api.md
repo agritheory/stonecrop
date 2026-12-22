@@ -1184,6 +1184,7 @@ export interface ResolvedTable {
   fieldname: string;
   getRecords?: (options?: GetRecordsOptions) => Promise<GetRecordsResult>;
   hidden?: boolean;
+  identityField?: string;
   kind: 'table';
   label?: string;
   mode?: import('@stonecrop/schema').InteractionMode;
@@ -1205,6 +1206,7 @@ export interface ResolvedTable {
 | fieldname | `string` | Field identifier |
 | getRecords? | `(options?: GetRecordsOptions) => Promise<GetRecordsResult>` | When set, ATable fetches list pages through this callback (server paging). |
 | hidden? | `boolean` | Preserved from the original ValueField or TableField |
+| identityField? | `string` | The field that identifies a row: the row doctype's key, for a table drawn from a row doctype. The form hands it to the table as its `identityField`. |
 | kind | `'table'` | Discriminator |
 | label? | `string` | Human-readable label |
 | mode? | `import('@stonecrop/schema').InteractionMode` | Interaction mode for all cells |
