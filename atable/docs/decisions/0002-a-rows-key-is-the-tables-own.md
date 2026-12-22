@@ -36,7 +36,7 @@ How should a list table key its rows, and match the rows an app hands back, now?
 
 ## Decision Outcome
 
-Chosen options: keys and a declared identity field; the same row object first; the table's own key for every row; an `identityField` prop; a console error with both rows shown; for a newly identified copy, its place while no row has moved, as a stopgap; a row's place in the whole list. Decided by Rohan Bansal; the names `identityField` and `rowKeys` are proposals for Tyler Matteson.
+Chosen options: keys and a declared identity field; the same row object first; the table's own key for every row; an `identityField` prop; a console error with both rows shown; for a newly identified copy, its place while no row has moved, as a stopgap; a row's place in the whole list. Decided by Rohan Bansal.
 
 * Keys and a declared identity, because rows a save or an app hands back as copies in another order keep their state only by an identity.
 * The same row object first, because once two rows sharing an identity are shown, which this record changes, 0001's order broke its first driver: handed back as the same objects in another order, the one coming back first took the other's open panel or picker and the next pick went into the wrong row (checked).
