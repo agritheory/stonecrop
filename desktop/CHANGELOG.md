@@ -1,5 +1,15 @@
 # Change Log - @stonecrop/desktop
 
+## 0.67.1
+
+### Patch Changes
+
+- 464b510: When a rule on one field fills in another, a Desktop form now keeps the filled-in value instead of putting the old one back.
+- @stonecrop/aform@0.67.1
+  - @stonecrop/schema@0.67.1
+  - @stonecrop/stonecrop@0.67.1
+  - @stonecrop/themes@0.67.1
+
 ## 0.67.0
 
 ### Patch Changes
