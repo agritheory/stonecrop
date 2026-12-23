@@ -2,4 +2,4 @@
 '@stonecrop/desktop': patch
 ---
 
-A value a field's rule sets on another field stays in a Desktop form, wherever that field comes in the record.
+When a rule on one field fills in another, a Desktop form now keeps the filled-in value instead of putting the old one back.
