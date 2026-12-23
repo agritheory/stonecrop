@@ -11,6 +11,7 @@
 				<slot v-if="$slots.default" />
 				<AForm
 					v-else-if="currentViewSchema.length > 0 && !draftLoading && recordLoadState === 'loaded'"
+					ref="recordForm"
 					v-model:data="currentViewData"
 					:schema="currentViewSchema"
 					:errors="fieldErrors" />
@@ -118,6 +119,7 @@ import {
 	shallowRef,
 	toRaw,
 	unref,
+	useTemplateRef,
 	watch,
 } from 'vue'
 
@@ -235,6 +237,10 @@ const editedRecord = shallowRef<EditableRecord>()
 // then, so no late value can land on top of what a user has typed.
 const draftLoading = ref(false)
 
+const recordForm = useTemplateRef<InstanceType<typeof AForm>>('recordForm')
+// The form's last report, with the record it was handed at the time.
+let lastReport: { handed: Record<string, any>; record: Record<string, any> } | undefined
+
 // Form/list data management — each view produces a different data shape.
 // List views (doctypes, records) return table row data keyed by fieldname.
 // Record view returns the record's fields for two-way binding, through `editedRecord`.
@@ -290,12 +296,18 @@ const currentViewData = computed<Record<string, any>>({
 		if (!record) return
 
 		try {
-			// Only update fields that actually changed. Never write undefined — AForm may emit
-			// schema fields absent from the record as undefined; writing them would silently
-			// clear values that exist. Explicit null is allowed (intentional clear).
+			// The form reports its whole record, so an edit is what differs from the record it was handed, or from its
+			// last report until it is handed another. A field that differs only from the edited record was set by
+			// something else since, such as a rule, and keeps that value.
+			const handed: Record<string, any> = recordForm.value?.$props.data ?? {}
+			const lastRecord = lastReport?.handed === handed ? lastReport.record : handed
+			lastReport = { handed, record: newData }
+
+			// Never write undefined — AForm may emit schema fields absent from the record as undefined; writing them
+			// would silently clear values that exist. Explicit null is allowed (intentional clear).
 			const changedFields: string[] = []
 			for (const [fieldname, value] of Object.entries(newData)) {
-				if (value === undefined) continue
+				if (value === undefined || Object.is(value, lastRecord[fieldname])) continue
 				if (record.get(fieldname) !== value) {
 					record.set(fieldname, value)
 					changedFields.push(fieldname)
